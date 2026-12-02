@@ -86,7 +86,7 @@ Riesgo antes del cambio: T1–T4 se pueden ejecutar hoy con herramientas gratuit
 |---|---|
 | **Fuente** | Atacante en la misma red Wi-Fi o LAN que un jugador, con un capturador de tráfico (Wireshark, tcpdump) o en posición de MITM activo (ARP spoofing, punto de acceso falso) |
 | **Estímulo** | Captura el tráfico entre el navegador y Bololó para leer contraseñas, JWT y manos; o intenta modificarlo o degradarlo (mantener al jugador en HTTP, negociar TLS viejo, presentar un certificado falso) |
-| **Artefacto** | Canal navegador ↔ API Gateway (conectores C1 `bololo_lobby_fe` → `bololo_gat`, REST y SSE, y C3 `bololo_game_fe` → `bololo_gat`, WebSocket, de la vista C&C): `/auth/*`, `/api/*`, `/api/lobbies/{id}/events?token=`, `/ws/games/{id}?token=` y las páginas `/menu/`, `/ingame/` y `/chameleon/` |
+| **Artefacto** | Canal navegador ↔ punto de entrada (conectores C1, navegador → punto de entrada, HTTPS con páginas, REST y SSE, y C3, navegador → punto de entrada, WebSocket, de la vista C&C): `/auth/*`, `/api/*`, `/api/lobbies/{id}/events?token=`, `/ws/games/{id}?token=` y las páginas `/menu/`, `/ingame/` y `/chameleon/` |
 | **Entorno** | Operación normal: jugadores en una red compartida no confiable, con salas y partidas en curso |
 | **Respuesta** | Todo el tráfico de la aplicación viaja cifrado y autenticado con TLS 1.2 o 1.3 (ECDHE + AEAD). El puerto 80 no sirve contenido: responde una redirección `308` a `https://`. El navegador recuerda usar solo HTTPS (HSTS). Se rechazan TLS 1.0, TLS 1.1 y las suites sin secreto hacia adelante o en modo CBC. El navegador valida el certificado sin advertencias. El WebSocket solo acepta orígenes `https://`. Sin certificado, el gateway no arranca |
 | **Medida** | En la captura del tramo navegador ↔ gateway, el número de veces que aparecen la contraseña y los 3 JWT baja de 1 / 4 / 2 / 2 a **0 / 0 / 0 / 0**, y las peticiones legibles con credenciales bajan de 8 de 8 a **0**. Las 5 negociaciones débiles (TLS 1.0, TLS 1.1 y 3 suites débiles) son rechazadas. Las 18 comprobaciones nuevas de `scripts/e2e.sh` pasan. El sobrecosto de latencia queda medido |
@@ -214,8 +214,9 @@ Aviso para quien mantiene las vistas. Este escenario no edita `docs/deployment-v
 
 La etiqueta de cada conector lleva solo el protocolo.
 
-- **C1** (`bololo_lobby_fe` → `bololo_gat`): de "REST, SSE" a **"REST, SSE + TLS"**.
-- **C3** (`bololo_game_fe` → `bololo_gat`): de "WebSocket" a **"WebSocket + TLS"**.
+- **C1** (navegador → `bololo_gat`): de "HTTP, REST, SSE" a **"HTTPS: páginas, REST, SSE + TLS"**.
+- **C3** (navegador → `bololo_gat`): de "WebSocket" a **"WebSocket + TLS"**.
+- Desde la revisión del Prototipo 3, el origen de C1 y C3 es el navegador del jugador: `bololo_lobby_fe` y `bololo_game_fe` se retiraron y `bololo_web_ssr` es el único componente de presentación.
 - `bololo_gat` suma dos responsabilidades: **terminación TLS** y **HSTS**. Los conectores del gateway hacia adentro (C2 y C4–C8) no cambian: HTTP en la red `internal`.
 - Desde el [escenario 2](esc2.md), C1 y C3 terminan en `bololo_reverse_proxy` y no en `bololo_gat`.
 

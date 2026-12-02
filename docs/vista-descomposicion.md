@@ -23,9 +23,11 @@ generales del sistema hasta las funcionalidades concretas de cada módulo. Cada
 módulo agrupa funcionalidades con una misma responsabilidad. La única relación de
 la vista es **es parte de**.
 
-El API Gateway (Traefik) no aparece como módulo porque no agrupa funcionalidades
-del sistema: solo enruta peticiones y cifra el canal. Se describe en las vistas
-de componentes y conectores y de despliegue.
+El proxy inverso (Nginx) y el API Gateway (Traefik) no aparecen como módulos
+porque no agrupan funcionalidades del sistema: el proxy termina TLS y filtra, y el
+gateway enruta. Se describen en las vistas de componentes y conectores y de
+despliegue. El módulo **ui** lo implementa un solo componente, `bololo_web_ssr`,
+que renderiza el menú y sirve los archivos de las dos mesas.
 
 ## Jerarquía de descomposición
 

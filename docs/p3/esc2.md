@@ -192,7 +192,7 @@ Ningún servicio cambió su código.
 
 **Vista C&C** (`cyc_niveles_p3.png`, ya actualizada). La etiqueta de cada conector lleva solo el protocolo.
 
-- Nuevo componente `bololo_reverse_proxy` en el nivel 5. Los clientes del navegador (`bololo_lobby_fe` y `bololo_game_fe`) suben al nivel 6.
+- Nuevo componente `bololo_reverse_proxy` en el nivel 5. El navegador del jugador (externo) sube al nivel 6. En la revisión del Prototipo 3 se retiraron `bololo_lobby_fe` y `bololo_game_fe`: `bololo_web_ssr` es el único componente de presentación.
 - **C1** (`REST, SSE + TLS`) y **C3** (`WebSocket + TLS`) terminan en `bololo_reverse_proxy`, no en `bololo_gat`.
 - Nuevo conector **C21** (`HTTP, WebSocket`) de `bololo_reverse_proxy` a `bololo_gat`.
 - Del gateway hacia adentro (C2, C4–C20) no cambia nada.
