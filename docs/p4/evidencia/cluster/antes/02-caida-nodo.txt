@@ -1,0 +1,57 @@
+# [03:13:03] Sonda: 75 s a 20 mensajes/s en la cola cluster.probe.1796181183 (classic), por RABBITMQ_URL
+$ docker compose exec -T lobby-manager python - --seconds 75 --queue cluster.probe.1796181183 --queue-type classic --purge < scripts/p4-cluster-probe.py &
+
+# [03:13:18] t=15s · caída abrupta de rabbitmq (SIGKILL, sin apagado ordenado)
+$ docker compose kill -s SIGKILL rabbitmq
+ Container bololo-integrado-rabbitmq-1 Killing 
+ Container bololo-integrado-rabbitmq-1 Killed 
+
+# [03:13:24] t=21s · estado con rabbitmq caído
+$ docker compose ps -a --format '{{.Service}}\t{{.Status}}' rabbitmq
+rabbitmq	Exited (137) 6 seconds ago
+
+# [03:13:48] t=45s · rabbitmq vuelve
+$ docker compose start rabbitmq
+ Container bololo-integrado-rabbitmq-1 Starting 
+ Container bololo-integrado-rabbitmq-1 Started 
+
+# [03:14:19] Resultado de la sonda (tiempos en segundos desde el inicio; hueco = más de 1 s sin confirmaciones o sin entregas)
+/usr/local/lib/python3.12/site-packages/aio_pika/connection.py:252: RuntimeWarning: coroutine 'Connection.close' was never awaited
+  with contextlib.suppress(AttributeError, RuntimeError):
+RuntimeWarning: Enable tracemalloc to get the object allocation traceback
+{
+  "segundos": 75.0,
+  "confirmados": 748,
+  "recibidos": 748,
+  "perdidos": 0,
+  "perdidos_ejemplo": [],
+  "duplicados": 2,
+  "conexiones_publicador": 2,
+  "conexiones_consumidor": 2,
+  "errores_publicador": 75,
+  "errores_consumidor": 75,
+  "huecos_publicacion": [
+    {
+      "desde_s": 14.26,
+      "duracion_s": 37.75
+    }
+  ],
+  "huecos_entrega": [
+    {
+      "desde_s": 14.3,
+      "duracion_s": 37.78
+    }
+  ]
+}
+
+# [03:14:19] Logs de los consumidores del sistema durante la caída
+$ docker compose logs --since 3m --no-log-prefix lobby-manager ratings-service 2>&1 | grep -E 'RabbitMQ' | tail -8
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (-2, 'Name or service not known')>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (-2, 'Name or service not known')>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (-2, 'Name or service not known')>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (-2, 'Name or service not known')>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (111, "Connect call failed ('10.89.0.164', 5672)")>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (111, "Connect call failed ('10.89.0.164', 5672)")>); reintento
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: (111, "Connect call failed ('10.89.0.164', 5672)")>); reintento
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+

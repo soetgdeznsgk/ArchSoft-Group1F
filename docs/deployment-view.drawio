@@ -1,10 +1,9 @@
 <mxfile host="app.diagrams.net" agent="Kiro" version="24.7.17">
   <diagram id="bololo-deployment-view" name="Deployment View">
-    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4120" pageHeight="2320" math="0" shadow="0">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4120" pageHeight="2600" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-
         <!-- TITLE -->
         <mxCell id="title" value="&lt;b&gt;Deployment View · BOLOLó (ArchSoft 1-F)&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=24;fontColor=#00A651;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="20" y="10" width="4080" height="45" as="geometry" />
@@ -12,7 +11,6 @@
         <mxCell id="bandTop" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · components of the C&amp;C view and deployment specifications" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
           <mxGeometry x="20" y="62" width="900" height="28" as="geometry" />
         </mxCell>
-
         <!-- SOFTWARE ELEMENTS · top band -->
         <mxCell id="swBrowser" value="«external component»&lt;br&gt;&lt;b&gt;Web browser&lt;/b&gt;&lt;br&gt;Chrome / Firefox / Edge&lt;br&gt;&lt;i&gt;not part of BOLOLó; the player uses it to interact with the system&lt;/i&gt;" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#EDEDED;strokeColor=#A6A6A6;strokeWidth=2;dashed=1;fontSize=10;fontColor=#404040;" vertex="1" parent="1">
           <mxGeometry x="30" y="100" width="250" height="130" as="geometry" />
@@ -38,8 +36,8 @@
         <mxCell id="swRatings" value="&lt;b&gt;bololo_ratings&lt;/b&gt;&lt;br&gt;Python 3.12&lt;br&gt;FastAPI 0.143.0 · asyncpg 0.32.0&lt;br&gt;aio-pika 10.2.1" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1650" y="100" width="260" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="swMq" value="&lt;b&gt;bololo_mq&lt;/b&gt;&lt;br&gt;Message broker · RabbitMQ 3.13.7&lt;br&gt;definitions in&lt;br&gt;rabbitmq/topology.json" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2050" y="100" width="260" height="130" as="geometry" />
+        <mxCell id="swMq" value="&lt;b&gt;bololo_mq&lt;/b&gt;&lt;br&gt;Message broker · RabbitMQ 3.13.7&lt;br&gt;one logical broker, replicated&lt;br&gt;on 3 nodes (quorum queues)&lt;br&gt;rabbitmq/topology.json · cluster.conf" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1935" y="100" width="200" height="130" as="geometry" />
         </mxCell>
         <mxCell id="swLobby" value="&lt;b&gt;bololo_lobby&lt;/b&gt;&lt;br&gt;Python 3.12 · FastAPI 0.143.0&lt;br&gt;asyncpg 0.32.0 · PyJWT 2.15.1&lt;br&gt;cryptography 46.0.3 · httpx 0.28.1&lt;br&gt;aio-pika 10.2.1" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2450" y="100" width="260" height="130" as="geometry" />
@@ -53,30 +51,28 @@
         <mxCell id="swAuth" value="&lt;b&gt;bololo_auth&lt;/b&gt; 1.0.0&lt;br&gt;auth-service-1.0.0.jar · Java 21&lt;br&gt;Spring Boot 3.5.5 · Spring Security&lt;br&gt;PostgreSQL JDBC driver" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="3650" y="100" width="260" height="130" as="geometry" />
         </mxCell>
-
         <!-- INFRASTRUCTURE -->
         <mxCell id="infra" value="" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#E2F0D9;strokeColor=#00A651;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="15" y="300" width="4095" height="1160" as="geometry" />
+          <mxGeometry x="15" y="300" width="4095" height="1440" as="geometry" />
         </mxCell>
         <mxCell id="infraLabel" value="&lt;i&gt;Infrastructure&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=16;fontColor=#404040;" vertex="1" parent="1">
           <mxGeometry x="1880" y="305" width="360" height="28" as="geometry" />
         </mxCell>
         <mxCell id="zoneUser" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#F5F5F5;strokeColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="30" y="340" width="360" height="1090" as="geometry" />
+          <mxGeometry x="30" y="340" width="360" height="1370" as="geometry" />
         </mxCell>
         <mxCell id="zoneUserLabel" value="&lt;b&gt;USER ZONE&lt;/b&gt;&lt;br&gt;Internet / LAN (untrusted)&lt;br&gt;outside BOLOLó" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=12;" vertex="1" parent="1">
-          <mxGeometry x="45" y="1340" width="330" height="70" as="geometry" />
+          <mxGeometry x="45" y="1620" width="330" height="70" as="geometry" />
         </mxCell>
         <mxCell id="nodePlayer" value="«device» (external)&lt;br&gt;&lt;b&gt;Player PC / laptop / phone&lt;/b&gt;&lt;br&gt;any OS&lt;br&gt;not provided by BOLOLó" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#E7E6E6;strokeColor=#7F7F7F;fontSize=10;verticalAlign=middle;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="50" y="640" width="280" height="260" as="geometry" />
         </mxCell>
         <mxCell id="nodeHost" value="" style="shape=cube;size=20;direction=south;html=1;whiteSpace=wrap;fillColor=#F7FBF4;strokeColor=#548235;strokeWidth=2;" vertex="1" parent="1">
-          <mxGeometry x="460" y="340" width="3620" height="1090" as="geometry" />
+          <mxGeometry x="460" y="340" width="3620" height="1370" as="geometry" />
         </mxCell>
         <mxCell id="hostLabel" value="«device» &lt;b&gt;Docker host&lt;/b&gt; · Linux containers&lt;br&gt;Docker Engine + Docker Compose v2 · project bololo-integrado&lt;br&gt;shared host CPU and RAM (no limits set in compose)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="1400" y="352" width="430" height="62" as="geometry" />
         </mxCell>
-
         <!-- NETWORKS -->
         <mxCell id="netPublic" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
           <mxGeometry x="480" y="420" width="300" height="790" as="geometry" />
@@ -103,10 +99,10 @@
           <mxGeometry x="1640" y="905" width="200" height="40" as="geometry" />
         </mxCell>
         <mxCell id="netMessaging" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#FFF5E6;strokeColor=#D79B00;" vertex="1" parent="1">
-          <mxGeometry x="2030" y="900" width="300" height="310" as="geometry" />
+          <mxGeometry x="1945" y="900" width="470" height="590" as="geometry" />
         </mxCell>
-        <mxCell id="netMessagingLabel" value="&lt;b&gt;NETWORK: messaging&lt;/b&gt;&lt;br&gt;&lt;i&gt;internal: true&lt;/i&gt; · rabbitmq + lobby-manager,&lt;br&gt;game-logic, ratings-service" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontColor=#7F4F00;" vertex="1" parent="1">
-          <mxGeometry x="2040" y="905" width="210" height="50" as="geometry" />
+        <mxCell id="netMessagingLabel" value="&lt;b&gt;NETWORK: messaging&lt;/b&gt;&lt;br&gt;&lt;i&gt;internal: true&lt;/i&gt; · rabbitmq-lb (alias rabbitmq), rabbitmq-1..3&lt;br&gt;+ clients lobby-manager, game-logic, ratings-service" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontColor=#7F4F00;" vertex="1" parent="1">
+          <mxGeometry x="1955" y="905" width="440" height="40" as="geometry" />
         </mxCell>
         <mxCell id="netLobbyData" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#EAF5E4;strokeColor=#548235;" vertex="1" parent="1">
           <mxGeometry x="2430" y="900" width="300" height="310" as="geometry" />
@@ -130,12 +126,11 @@
           <mxGeometry x="3160" y="910" width="440" height="140" as="geometry" />
         </mxCell>
         <mxCell id="zoneVolumes" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=4 4;fillColor=#FFFBEA;strokeColor=#BF9000;" vertex="1" parent="1">
-          <mxGeometry x="1100" y="1230" width="2960" height="170" as="geometry" />
+          <mxGeometry x="1100" y="1510" width="2960" height="170" as="geometry" />
         </mxCell>
         <mxCell id="zoneVolumesLabel" value="&lt;b&gt;Host storage&lt;/b&gt; · Docker named volumes&lt;br&gt;survive restarts, removed only by docker compose down -v" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1110" y="1238" width="400" height="40" as="geometry" />
+          <mxGeometry x="1110" y="1518" width="400" height="40" as="geometry" />
         </mxCell>
-
         <!-- REVERSE PROXY · public + edge -->
         <mxCell id="nodeRp" value="«container» &lt;b&gt;reverse-proxy&lt;/b&gt;&lt;br&gt;image nginx:1.30.5-alpine&lt;br&gt;networks: public + edge (10.250.0.2)&lt;br&gt;ports &lt;b&gt;80:80&lt;/b&gt;, &lt;b&gt;443:443&lt;/b&gt;&lt;br&gt;8080/tcp on 127.0.0.1 (healthz)&lt;br&gt;read-only root filesystem&lt;br&gt;tmpfs: /run, /tmp, /var/cache/nginx,&lt;br&gt;/etc/nginx/conf.d&lt;br&gt;cap_drop ALL, adds NET_BIND_SERVICE,&lt;br&gt;CHOWN, SETUID, SETGID, DAC_OVERRIDE&lt;br&gt;no-new-privileges · nofile 16384&lt;br&gt;bind mounts (ro): nginx.conf,&lt;br&gt;snippets, templates/, certs/&lt;br&gt;env HSTS_MAX_AGE, RATE_LIMIT&lt;br&gt;healthcheck wget :8080/healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=10;verticalAlign=bottom;spacingBottom=8;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="640" y="500" width="240" height="680" as="geometry" />
@@ -143,7 +138,6 @@
         <mxCell id="exRp" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Nginx 1.30.5&lt;/b&gt; (Alpine)&lt;br&gt;worker_processes auto&lt;br&gt;4096 connections / worker&lt;br&gt;:80 → redirect to 443&lt;br&gt;:443 TLS 1.2 / 1.3, HTTP/2&lt;br&gt;per-IP rate and&lt;br&gt;connection limits" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="652" y="540" width="216" height="240" as="geometry" />
         </mxCell>
-
         <!-- TRAEFIK · edge + services -->
         <mxCell id="nodeTraefik" value="«container» &lt;b&gt;traefik&lt;/b&gt;&lt;br&gt;image traefik:v3.7.14&lt;br&gt;networks: edge (10.250.0.3)&lt;br&gt;+ services (10.251.0.2)&lt;br&gt;port 8000/tcp · not mapped&lt;br&gt;8080/tcp ping · not mapped&lt;br&gt;bind mounts (ro): traefik.yml,&lt;br&gt;/var/run/docker.sock&lt;br&gt;healthcheck: traefik&lt;br&gt;healthcheck --ping" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;verticalAlign=bottom;spacingBottom=8;strokeWidth=2;" vertex="1" parent="1">
           <mxGeometry x="960" y="500" width="230" height="680" as="geometry" />
@@ -152,9 +146,8 @@
           <mxGeometry x="972" y="540" width="206" height="240" as="geometry" />
         </mxCell>
         <mxCell id="nodeDocker" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Docker Engine (dockerd)&lt;/b&gt;&lt;br&gt;/var/run/docker.sock&lt;br&gt;restart: unless-stopped&lt;br&gt;healthchecks · depends_on&lt;br&gt;Docker secrets → /run/secrets" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="480" y="1230" width="280" height="170" as="geometry" />
+          <mxGeometry x="480" y="1510" width="280" height="170" as="geometry" />
         </mxCell>
-
         <!-- CONTAINERS + EXECUTION ENVIRONMENTS · app row -->
         <mxCell id="nodeFrontend" value="«container» &lt;b&gt;frontend&lt;/b&gt;&lt;br&gt;image node:22.14.0-alpine&lt;br&gt;build presentation-ssr/Dockerfile&lt;br&gt;&lt;b&gt;networks: services&lt;/b&gt;&lt;br&gt;port 3000/tcp · not mapped&lt;br&gt;user app&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=10;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
           <mxGeometry x="1250" y="560" width="260" height="300" as="geometry" />
@@ -167,12 +160,6 @@
         </mxCell>
         <mxCell id="exRatings" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;CPython 3.12&lt;/b&gt; (Debian slim)&lt;br&gt;&lt;b&gt;Uvicorn 0.54.0&lt;/b&gt; ASGI server" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1665" y="598" width="230" height="128" as="geometry" />
-        </mxCell>
-        <mxCell id="nodeMq" value="«container» &lt;b&gt;rabbitmq&lt;/b&gt;&lt;br&gt;image rabbitmq:3.13.7-management-alpine&lt;br&gt;&lt;b&gt;networks: messaging&lt;/b&gt;&lt;br&gt;ports 5672, 15672/tcp · not mapped&lt;br&gt;bind mount (ro) topology.json&lt;br&gt;volume rabbitmq-data&lt;br&gt;healthcheck: both queues declared" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=10;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
-          <mxGeometry x="2050" y="960" width="260" height="230" as="geometry" />
-        </mxCell>
-        <mxCell id="exMq" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Erlang/OTP 26&lt;/b&gt; VM (BEAM)&lt;br&gt;RabbitMQ 3.13.7 server&lt;br&gt;+ management plugin&lt;br&gt;imports definitions at start" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2065" y="972" width="230" height="96" as="geometry" />
         </mxCell>
         <mxCell id="nodeLobby" value="«container» &lt;b&gt;lobby-manager&lt;/b&gt;&lt;br&gt;image python:3.12-slim&lt;br&gt;build ./lobby-manager · user nobody&lt;br&gt;&lt;b&gt;networks: services, lobby-data,&lt;br&gt;messaging&lt;/b&gt;&lt;br&gt;port 8000/tcp · not mapped&lt;br&gt;secrets: session_public_key,&lt;br&gt;game_private_key&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=10;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
           <mxGeometry x="2450" y="560" width="260" height="300" as="geometry" />
@@ -198,7 +185,6 @@
         <mxCell id="exAuth" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;JVM · Temurin JRE 21&lt;/b&gt;&lt;br&gt;java -jar app.jar&lt;br&gt;embedded Tomcat" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="3665" y="598" width="230" height="128" as="geometry" />
         </mxCell>
-
         <!-- CONTAINERS + EXECUTION ENVIRONMENTS · data row, volumes -->
         <mxCell id="nodeRatingsPg" value="«container» &lt;b&gt;ratings-postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: ratings-data&lt;/b&gt;&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1650" y="960" width="260" height="230" as="geometry" />
@@ -207,7 +193,7 @@
           <mxGeometry x="1665" y="1068" width="230" height="108" as="geometry" />
         </mxCell>
         <mxCell id="volRatings" value="«volume»&lt;br&gt;&lt;b&gt;ratings-pg-data&lt;/b&gt;&lt;br&gt;/var/lib/postgresql/data" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1798" y="1262" width="120" height="110" as="geometry" />
+          <mxGeometry x="1798" y="1542" width="120" height="110" as="geometry" />
         </mxCell>
         <mxCell id="nodePg" value="«container» &lt;b&gt;postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: lobby-data&lt;/b&gt;&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2450" y="960" width="260" height="230" as="geometry" />
@@ -216,7 +202,7 @@
           <mxGeometry x="2465" y="1068" width="230" height="108" as="geometry" />
         </mxCell>
         <mxCell id="volPg" value="«volume»&lt;br&gt;&lt;b&gt;pg-data&lt;/b&gt;&lt;br&gt;/var/lib/postgresql/data" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="2598" y="1262" width="120" height="110" as="geometry" />
+          <mxGeometry x="2598" y="1542" width="120" height="110" as="geometry" />
         </mxCell>
         <mxCell id="nodeRedis" value="«container» &lt;b&gt;redis&lt;/b&gt;&lt;br&gt;image redis:7.4.11-alpine&lt;br&gt;&lt;b&gt;networks: game-data&lt;/b&gt;&lt;br&gt;port 6379/tcp · not mapped&lt;br&gt;healthcheck redis-cli ping" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2850" y="960" width="260" height="230" as="geometry" />
@@ -225,7 +211,7 @@
           <mxGeometry x="2865" y="1068" width="230" height="108" as="geometry" />
         </mxCell>
         <mxCell id="volRedis" value="«volume»&lt;br&gt;&lt;b&gt;redis-data&lt;/b&gt;&lt;br&gt;/data (AOF)" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="2998" y="1262" width="120" height="110" as="geometry" />
+          <mxGeometry x="2998" y="1542" width="120" height="110" as="geometry" />
         </mxCell>
         <mxCell id="nodeAuthPg" value="«container» &lt;b&gt;auth-postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: auth-data&lt;/b&gt;&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="3650" y="960" width="260" height="230" as="geometry" />
@@ -234,88 +220,163 @@
           <mxGeometry x="3665" y="1068" width="230" height="108" as="geometry" />
         </mxCell>
         <mxCell id="volAuth" value="«volume»&lt;br&gt;&lt;b&gt;auth-pg-data&lt;/b&gt;&lt;br&gt;/var/lib/postgresql/data" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="3798" y="1262" width="120" height="110" as="geometry" />
+          <mxGeometry x="3798" y="1542" width="120" height="110" as="geometry" />
         </mxCell>
-        <mxCell id="volMq" value="«volume»&lt;br&gt;&lt;b&gt;rabbitmq-data&lt;/b&gt;&lt;br&gt;/var/lib/rabbitmq" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="2198" y="1262" width="120" height="110" as="geometry" />
-        </mxCell>
-
         <!-- SOFTWARE ELEMENTS · bottom band -->
         <mxCell id="swRatingsDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_ratings_db&lt;/b&gt;&lt;br&gt;database bololo_ratings" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1635" y="1510" width="200" height="120" as="geometry" />
+          <mxGeometry x="1635" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
         <mxCell id="swLobbyDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_lobby_db&lt;/b&gt;&lt;br&gt;database bololo" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2435" y="1510" width="200" height="120" as="geometry" />
+          <mxGeometry x="2435" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
         <mxCell id="swGameDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_game_db&lt;/b&gt;&lt;br&gt;Redis keyspace bololo:*" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="2835" y="1510" width="200" height="120" as="geometry" />
+          <mxGeometry x="2835" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
         <mxCell id="swAuthDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_auth_db&lt;/b&gt;&lt;br&gt;database bololo_auth" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="3635" y="1510" width="200" height="120" as="geometry" />
+          <mxGeometry x="3635" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="swCompose" value="«deployment spec»&lt;br&gt;&lt;b&gt;docker-compose.yml + .env&lt;/b&gt;&lt;br&gt;13 services · 8 networks&lt;br&gt;5 volumes · 4 secrets&lt;br&gt;(secrets/jwt/*.pem, RS256)" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="500" y="1510" width="240" height="110" as="geometry" />
+        <mxCell id="swCompose" value="«deployment spec»&lt;br&gt;&lt;b&gt;docker-compose.yml + .env&lt;/b&gt;&lt;br&gt;16 services · 8 networks&lt;br&gt;7 volumes · 5 secrets&lt;br&gt;(secrets/jwt/*.pem, RS256;&lt;br&gt;secrets/rabbitmq/erlang.cookie)" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="500" y="1790" width="240" height="125" as="geometry" />
         </mxCell>
         <mxCell id="bandBottom" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · data stores of the C&amp;C view and deployment specification" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
-          <mxGeometry x="20" y="1645" width="900" height="28" as="geometry" />
+          <mxGeometry x="20" y="1925" width="900" height="28" as="geometry" />
         </mxCell>
-
         <!-- ALLOCATION · «deployed_in» (software element → execution environment) -->
+        <mxCell id="swMqLb" value="&lt;b&gt;bololo_mq_lb&lt;/b&gt;&lt;br&gt;Broker load balancer&lt;br&gt;HAProxy configuration&lt;br&gt;rabbitmq/haproxy.cfg&lt;br&gt;leastconn · health check 1 s" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="2150" y="100" width="240" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="nodeMqLb" value="«container» &lt;b&gt;rabbitmq-lb&lt;/b&gt;&lt;br&gt;image haproxy:3.2.28-alpine&lt;br&gt;&lt;b&gt;network: messaging&lt;/b&gt;&lt;br&gt;alias &lt;b&gt;rabbitmq&lt;/b&gt; for the clients&lt;br&gt;ports 5672, 15672/tcp · not mapped&lt;br&gt;read-only · cap_drop ALL&lt;br&gt;bind mount (ro) haproxy.cfg&lt;br&gt;healthcheck GET /healthz (8404, loopback)" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=232;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=9;verticalAlign=top;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="1965" y="955" width="430" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="exMqLb" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;HAProxy 3.2.28&lt;/b&gt; (TCP mode)&lt;br&gt;:5672 → 3 nodes, leastconn&lt;br&gt;check every 1 s, fall 2&lt;br&gt;on-marked-down shutdown-sessions&lt;br&gt;user haproxy" style="verticalAlign=middle;align=left;spacingLeft=6;spacingRight=12;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="2170" y="968" width="200" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="clusterMq" value="" style="rounded=1;arcSize=4;html=1;whiteSpace=wrap;dashed=1;dashPattern=6 3;fillColor=#FFF0DB;strokeColor=#D79B00;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1958" y="1125" width="444" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="clusterMqLabel" value="&lt;b&gt;«cluster» bololo_mq&lt;/b&gt;&lt;br&gt;Active/Active&lt;br&gt;3 symmetric nodes&lt;br&gt;quorum queues (Raft)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontStyle=0;fontColor=#7F4F00;" vertex="1" parent="1">
+          <mxGeometry x="1962" y="1128" width="118" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="nodeMq1" value="«container» &lt;b&gt;rabbitmq-1&lt;/b&gt;&lt;br&gt;rabbitmq:3.13.7-&lt;br&gt;management-alpine&lt;br&gt;volume rabbitmq-1-data&lt;br&gt;secret erlang cookie&lt;br&gt;ports not mapped&lt;br&gt;seed node" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=9;verticalAlign=bottom;spacingBottom=6;" vertex="1" parent="1">
+          <mxGeometry x="1968" y="1180" width="132" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="exMq1" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Erlang/OTP 26&lt;/b&gt;&lt;br&gt;RabbitMQ 3.13.7&lt;br&gt;replica of each queue" style="verticalAlign=middle;align=left;spacingLeft=6;spacingRight=12;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1974" y="1192" width="118" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="volMq1" value="«volume»&lt;br&gt;&lt;b&gt;rabbitmq-1-data&lt;/b&gt;&lt;br&gt;/var/lib/rabbitmq" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1974" y="1542" width="120" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="nodeMq2" value="«container» &lt;b&gt;rabbitmq-2&lt;/b&gt;&lt;br&gt;rabbitmq:3.13.7-&lt;br&gt;management-alpine&lt;br&gt;volume rabbitmq-2-data&lt;br&gt;secret erlang cookie&lt;br&gt;ports not mapped&lt;br&gt;joins rabbitmq-1" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=9;verticalAlign=bottom;spacingBottom=6;" vertex="1" parent="1">
+          <mxGeometry x="2114" y="1180" width="132" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="exMq2" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Erlang/OTP 26&lt;/b&gt;&lt;br&gt;RabbitMQ 3.13.7&lt;br&gt;replica of each queue" style="verticalAlign=middle;align=left;spacingLeft=6;spacingRight=12;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="2120" y="1192" width="118" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="volMq2" value="«volume»&lt;br&gt;&lt;b&gt;rabbitmq-2-data&lt;/b&gt;&lt;br&gt;/var/lib/rabbitmq" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="2120" y="1542" width="120" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="nodeMq3" value="«container» &lt;b&gt;rabbitmq-3&lt;/b&gt;&lt;br&gt;rabbitmq:3.13.7-&lt;br&gt;management-alpine&lt;br&gt;volume rabbitmq-3-data&lt;br&gt;secret erlang cookie&lt;br&gt;ports not mapped&lt;br&gt;joins rabbitmq-1" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=9;verticalAlign=bottom;spacingBottom=6;" vertex="1" parent="1">
+          <mxGeometry x="2260" y="1180" width="132" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="exMq3" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Erlang/OTP 26&lt;/b&gt;&lt;br&gt;RabbitMQ 3.13.7&lt;br&gt;replica of each queue" style="verticalAlign=middle;align=left;spacingLeft=6;spacingRight=12;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="2266" y="1192" width="118" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="volMq3" value="«volume»&lt;br&gt;&lt;b&gt;rabbitmq-3-data&lt;/b&gt;&lt;br&gt;/var/lib/rabbitmq" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="2266" y="1542" width="120" height="110" as="geometry" />
+        </mxCell>
         <mxCell id="dRpSpec" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.8241;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRpSpec" target="exRp">
-          <mxGeometry x="-0.0968" relative="1" as="geometry"><Array as="points"><mxPoint x="535" y="262" /><mxPoint x="690" y="262" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.0968" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="535" y="262" />
+              <mxPoint x="690" y="262" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dRp" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.619;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.4074;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRp" target="exRp">
-          <mxGeometry x="-0.6452" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.6452" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dGat" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5111;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swGat" target="exTraefik">
-          <mxGeometry x="-0.6452" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.6452" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dLobbyFe" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5926;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.913;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swLobbyFe" target="exFrontend">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dGameFe" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.3333;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.4348;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swGameFe" target="exFrontend">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dWeb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.1087;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swWeb" target="exFrontend">
-          <mxGeometry x="-0.3521" relative="1" as="geometry"><Array as="points"><mxPoint x="1565" y="262" /><mxPoint x="1470" y="262" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.3521" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1565" y="262" />
+              <mxPoint x="1470" y="262" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dRatings" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatings" target="exRatings">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
-        </mxCell>
-        <mxCell id="dMq" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swMq" target="exMq">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dLobby" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swLobby" target="exLobby">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dGame" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swGame" target="exGame">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dBots" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swBots" target="exBot">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dAuth" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swAuth" target="exAuth">
-          <mxGeometry x="-0.7011" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7011" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dRatingsDb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsDb" target="exRatingsPg">
-          <mxGeometry x="-0.7904" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dLobbyDb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swLobbyDb" target="exPg">
-          <mxGeometry x="-0.7904" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dGameDb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swGameDb" target="exRedis">
-          <mxGeometry x="-0.7904" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dAuthDb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swAuthDb" target="exAuthPg">
-          <mxGeometry x="-0.7904" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="dCompose" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swCompose" target="nodeDocker">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="rBrowser" value="runs on (external)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=3 3;strokeColor=#A6A6A6;strokeWidth=2;fontSize=10;fontStyle=2;fontColor=#7F7F7F;labelBackgroundColor=#FFFFFF;exitX=0.64;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swBrowser" target="nodePlayer">
-          <mxGeometry x="0.0244" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0244" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATHS · «internet» from the player device to the host ports, then port mapping -->
         <mxCell id="port443" value="443" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="442" y="706" width="36" height="28" as="geometry" />
@@ -324,10 +385,14 @@
           <mxGeometry x="442" y="826" width="36" height="28" as="geometry" />
         </mxCell>
         <mxCell id="pInet443" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=3;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.3077;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodePlayer" target="port443">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pInet80" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=3;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.7692;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodePlayer" target="port80">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="lblInet" value="&lt;b&gt;«internet»&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="330" y="768" width="110" height="22" as="geometry" />
@@ -339,226 +404,417 @@
           <mxGeometry x="420" y="690" width="20" height="20" as="geometry" />
         </mxCell>
         <mxCell id="map443" value="443 → 443" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=6;strokeColor=#000000;strokeWidth=1.5;fontSize=10;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.3235;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="port443" target="nodeRp">
-          <mxGeometry x="0.0123" relative="1" as="geometry"><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0123" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="map80" value="80 → 80" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=6;strokeColor=#000000;strokeWidth=1.5;fontSize=10;fontStyle=1;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="port80" target="nodeRp">
-          <mxGeometry x="0.0123" relative="1" as="geometry"><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0123" relative="1" as="geometry">
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATH · «edge network» reverse-proxy — traefik -->
         <mxCell id="pEdge" value="«edge network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7B4FA0;strokeWidth=2.5;fontSize=10;fontColor=#7B4FA0;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRp" target="nodeTraefik">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="-16" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="-16" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATHS · «services network» traefik — routed containers (one shared line) -->
         <mxCell id="pGwGame" value="«services network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeGame">
-          <mxGeometry x="-0.9714" relative="1" as="geometry"><Array as="points"><mxPoint x="2889" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.9714" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2889" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGwFrontend" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeFrontend">
-          <mxGeometry x="-0.6644" relative="1" as="geometry"><Array as="points"><mxPoint x="1289" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.6644" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1289" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGwRatings" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeRatings">
-          <mxGeometry x="-0.9089" relative="1" as="geometry"><Array as="points"><mxPoint x="1689" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.9089" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1689" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGwLobby" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeLobby">
-          <mxGeometry x="-0.9629" relative="1" as="geometry"><Array as="points"><mxPoint x="2489" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.9629" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2489" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGwBot" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeBot">
-          <mxGeometry x="-0.9767" relative="1" as="geometry"><Array as="points"><mxPoint x="3289" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.9767" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3289" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGwAuth" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.6029;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.85;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeAuth">
-          <mxGeometry x="-0.9804" relative="1" as="geometry"><Array as="points"><mxPoint x="3689" y="880" /></Array><mxPoint x="0" y="-14" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.9804" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3689" y="880" />
+            </Array>
+            <mxPoint x="0" y="-14" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATHS · «services» and «messaging network» paths -->
         <mxCell id="pWebRatings" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeFrontend" target="nodeRatings">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="pRatingsMq" value="«messaging&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeRatings" target="nodeMq">
-          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1980" y="700" /><mxPoint x="1980" y="1075" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        <mxCell id="pRatingsMq" value="«messaging&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeRatings" target="nodeMqLb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2000" y="700" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="pMqLobby" value="«messaging&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeLobby" target="nodeMq">
-          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="2400" y="700" /><mxPoint x="2400" y="1040" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        <mxCell id="pMqLobby" value="«messaging&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeLobby" target="nodeMqLb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2422" y="700" />
+              <mxPoint x="2422" y="1030" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pLobbyGame" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeLobby" target="nodeGame">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGameBot" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeGame" target="nodeBot">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pBotAuth" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeBot" target="nodeAuth">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATHS · paths routed above the container row -->
-        <mxCell id="pGameMq" value="«messaging network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeGame" target="nodeMq">
-          <mxGeometry x="-0.2" relative="1" as="geometry"><Array as="points"><mxPoint x="2980" y="470" /><mxPoint x="2350" y="470" /><mxPoint x="2350" y="1120" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+        <mxCell id="pGameMq" value="«messaging network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeGame" target="nodeMqLb">
+          <mxGeometry x="-0.2" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2980" y="470" />
+              <mxPoint x="2120" y="470" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pBotLobby" value="«services network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0;exitY=0.85;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.15;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeBot" target="nodeLobby">
-          <mxGeometry x="-0.3297" relative="1" as="geometry"><Array as="points"><mxPoint x="3289" y="505" /><mxPoint x="2671" y="505" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="-0.3297" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3289" y="505" />
+              <mxPoint x="2671" y="505" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATHS · «<store>-data network» to the data containers -->
         <mxCell id="pRatingsDb" value="«ratings-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatings" target="nodeRatingsPg">
-          <mxGeometry x="0.5400" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.5400" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pLobbyDb" value="«lobby-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeLobby" target="nodePg">
-          <mxGeometry x="0.5400" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.5400" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pGameDb" value="«game-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeGame" target="nodeRedis">
-          <mxGeometry x="0.5400" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.5400" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="pAuthDb" value="«auth-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeAuth" target="nodeAuthPg">
-          <mxGeometry x="0.5400" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.5400" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- COMMUNICATION PATH · «local socket» traefik — Docker Engine (bind mount) -->
         <mxCell id="pSock" value="«local socket»&lt;br&gt;docker.sock (ro)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#7F7F7F;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;exitX=1;exitY=0.7826;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeTraefik" target="nodeDocker">
-          <mxGeometry x="0.3766" relative="1" as="geometry"><Array as="points"><mxPoint x="1010" y="1315" /></Array><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.3766" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1010" y="1595" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-
         <!-- STORAGE · named volumes -->
         <mxCell id="m1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.2;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatingsPg" target="volRatings">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="m2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.2;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodePg" target="volPg">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="m3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.2;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRedis" target="volRedis">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="m4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.2;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeAuthPg" target="volAuth">
-          <mxGeometry x="0.0000" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="m5" value="mount" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.2;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeMq" target="volMq">
-          <mxGeometry x="0.2935" relative="1" as="geometry"><mxPoint x="0" y="0" as="offset" /></mxGeometry>
-        </mxCell>
-
         <!-- KEY -->
         <mxCell id="legend" value="&lt;b&gt;KEY (notation)&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=13;fillColor=#FFFFFF;strokeColor=#000000;" vertex="1" parent="1">
-          <mxGeometry x="20" y="1700" width="1010" height="600" as="geometry" />
+          <mxGeometry x="20" y="1980" width="1010" height="600" as="geometry" />
         </mxCell>
         <mxCell id="lgComp" value="Component" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1740" width="120" height="45" as="geometry" />
+          <mxGeometry x="40" y="2020" width="120" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgCompTxt" value="&lt;b&gt;Software element&lt;/b&gt;: component of the C&amp;C view (bololo_*), drawn outside the infrastructure." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="1740" width="330" height="45" as="geometry" />
+          <mxGeometry x="175" y="2020" width="330" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgExt" value="External" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#EDEDED;strokeColor=#A6A6A6;strokeWidth=2;dashed=1;fontSize=10;fontColor=#404040;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1795" width="120" height="45" as="geometry" />
+          <mxGeometry x="40" y="2075" width="120" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgExtTxt" value="&lt;b&gt;External component&lt;/b&gt;: not part of BOLOLó and not allocated by it (web browser)." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="1795" width="330" height="45" as="geometry" />
+          <mxGeometry x="175" y="2075" width="330" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgStore" value="" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="70" y="1850" width="60" height="45" as="geometry" />
+          <mxGeometry x="70" y="2130" width="60" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgStoreTxt" value="&lt;b&gt;Software element: data store&lt;/b&gt; of the C&amp;C view." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="1850" width="330" height="45" as="geometry" />
+          <mxGeometry x="175" y="2130" width="330" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgSpec" value="«deployment spec»" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1905" width="120" height="40" as="geometry" />
+          <mxGeometry x="40" y="2185" width="120" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgSpecTxt" value="&lt;b&gt;Deployment specification&lt;/b&gt;: files that configure an environmental element." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="1905" width="330" height="40" as="geometry" />
+          <mxGeometry x="175" y="2185" width="330" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgNode" value="Node" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1955" width="120" height="50" as="geometry" />
+          <mxGeometry x="40" y="2235" width="120" height="50" as="geometry" />
         </mxCell>
         <mxCell id="lgNodeTxt" value="&lt;b&gt;Environmental element&lt;/b&gt;: «device» or «container». Grey = external, purple = reverse proxy, red = gateway, orange = broker, green = data. Zones: blue = services, orange = messaging, green = one data network per store." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="1955" width="330" height="50" as="geometry" />
+          <mxGeometry x="175" y="2235" width="330" height="50" as="geometry" />
         </mxCell>
         <mxCell id="lgExec" value="Exec. env." style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="40" y="2015" width="120" height="40" as="geometry" />
+          <mxGeometry x="40" y="2295" width="120" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgExecTxt" value="&lt;b&gt;Execution environment&lt;/b&gt;: runtime, VM or server inside a container that executes the software element." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="2015" width="330" height="40" as="geometry" />
+          <mxGeometry x="175" y="2295" width="330" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgVol" value="" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="70" y="2065" width="60" height="45" as="geometry" />
+          <mxGeometry x="70" y="2345" width="60" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgVolTxt" value="&lt;b&gt;Docker named volume&lt;/b&gt; on the host disk." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="2065" width="330" height="45" as="geometry" />
+          <mxGeometry x="175" y="2345" width="330" height="45" as="geometry" />
         </mxCell>
         <mxCell id="lgZone" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#DAE8FC;strokeColor=#6C8EBF;" vertex="1" parent="1">
-          <mxGeometry x="40" y="2120" width="120" height="40" as="geometry" />
+          <mxGeometry x="40" y="2400" width="120" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgZoneTxt" value="&lt;b&gt;Docker network&lt;/b&gt;. Containers inside a zone are attached to it; a container on the boundary is attached to both." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="2120" width="330" height="40" as="geometry" />
+          <mxGeometry x="175" y="2400" width="330" height="40" as="geometry" />
         </mxCell>
         <mxCell id="lgPort" value="443" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#000000;fontSize=10;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="82" y="2175" width="36" height="28" as="geometry" />
+          <mxGeometry x="82" y="2455" width="36" height="28" as="geometry" />
         </mxCell>
         <mxCell id="lgPortTxt" value="&lt;b&gt;Host port&lt;/b&gt; published on the Docker host." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="175" y="2175" width="330" height="28" as="geometry" />
+          <mxGeometry x="175" y="2455" width="330" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="lgCluster" value="«cluster»" style="rounded=1;arcSize=4;html=1;whiteSpace=wrap;dashed=1;dashPattern=6 3;fillColor=#FFF0DB;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;" vertex="1" parent="1">
+          <mxGeometry x="40" y="2495" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="lgClusterTxt" value="&lt;b&gt;Cluster&lt;/b&gt; (Cluster Pattern): nodes that run one software element as if they were one machine. «deployed_in» to a cluster = one replica in each node's execution environment." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="175" y="2490" width="330" height="50" as="geometry" />
         </mxCell>
         <mxCell id="lgE0" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1755" as="sourcePoint" /><mxPoint x="630" y="1755" as="targetPoint" /></mxGeometry>
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2035" as="sourcePoint" />
+            <mxPoint x="630" y="2035" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="lgE0Txt" value="&lt;b&gt;allocated-to relation&lt;/b&gt;: software element → execution environment" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1740" width="370" height="30" as="geometry" />
+          <mxGeometry x="640" y="2020" width="370" height="30" as="geometry" />
         </mxCell>
         <mxCell id="lgE1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=3 3;strokeColor=#A6A6A6;strokeWidth=2;fontSize=10;fontStyle=2;fontColor=#7F7F7F;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1795" as="sourcePoint" /><mxPoint x="630" y="1795" as="targetPoint" /></mxGeometry>
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2075" as="sourcePoint" />
+            <mxPoint x="630" y="2075" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
         <mxCell id="lgE1Txt" value="external element on an external device (context only)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1785" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE2" value="«internet»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=3;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1830" as="sourcePoint" /><mxPoint x="630" y="1830" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE2Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Internet / LAN (multiplicity * devices to 1 host)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1820" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE3" value="«edge network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7B4FA0;strokeWidth=2.5;fontSize=10;fontColor=#7B4FA0;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1865" as="sourcePoint" /><mxPoint x="630" y="1865" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE3Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network edge" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1855" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE4" value="«services network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1900" as="sourcePoint" /><mxPoint x="630" y="1900" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE4Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network services (gateway and service-to-service)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1890" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE4b" value="«messaging network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1935" as="sourcePoint" /><mxPoint x="630" y="1935" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE4bTxt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network messaging (broker and its 3 clients)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1925" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE4c" value="«&amp;lt;store&amp;gt;-data network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="1970" as="sourcePoint" /><mxPoint x="630" y="1970" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE4cTxt" value="&lt;b&gt;communication path&lt;/b&gt; over a data network (auth-data, lobby-data, ratings-data, game-data): one owner service + its store" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1958" width="370" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE5" value="«local socket»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#7F7F7F;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="2005" as="sourcePoint" /><mxPoint x="630" y="2005" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE5Txt" value="&lt;b&gt;communication path&lt;/b&gt; through a Unix socket on the host" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="1995" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=6;strokeColor=#000000;strokeWidth=1.5;fontSize=10;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="2040" as="sourcePoint" /><mxPoint x="630" y="2040" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE6Txt" value="port mapping host port → container port" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="2030" width="370" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="lgE7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry"><mxPoint x="530" y="2075" as="sourcePoint" /><mxPoint x="630" y="2075" as="targetPoint" /></mxGeometry>
-        </mxCell>
-        <mxCell id="lgE7Txt" value="storage mount (named volume)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="640" y="2065" width="370" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="lgNote" value="A &lt;b&gt;communication path&lt;/b&gt; joins two nodes that exchange data at runtime. It is labelled only with the channel it uses (as «internet» / «intranet» in Bass et al.). The protocol, the direction and the content of each interaction are defined by the connectors of the C&amp;C view. Every path inside the host joins one container to one container (1 to 1). A container drawn across two zones is attached to both networks; its &lt;i&gt;networks:&lt;/i&gt; line lists every attachment." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="530" y="2105" width="470" height="120" as="geometry" />
+        <mxCell id="lgE2" value="«internet»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=3;fontSize=10;fontColor=#000000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2110" as="sourcePoint" />
+            <mxPoint x="630" y="2110" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
-
+        <mxCell id="lgE2Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Internet / LAN (multiplicity * devices to 1 host)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2100" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE3" value="«edge network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7B4FA0;strokeWidth=2.5;fontSize=10;fontColor=#7B4FA0;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2145" as="sourcePoint" />
+            <mxPoint x="630" y="2145" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE3Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network edge" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2135" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE4" value="«services network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2180" as="sourcePoint" />
+            <mxPoint x="630" y="2180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE4Txt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network services (gateway and service-to-service)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2170" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE4b" value="«messaging network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2215" as="sourcePoint" />
+            <mxPoint x="630" y="2215" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE4bTxt" value="&lt;b&gt;communication path&lt;/b&gt; over the Docker network messaging (clients ↔ balancer ↔ broker nodes, node ↔ node)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2205" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE4c" value="«&amp;lt;store&amp;gt;-data network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2250" as="sourcePoint" />
+            <mxPoint x="630" y="2250" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE4cTxt" value="&lt;b&gt;communication path&lt;/b&gt; over a data network (auth-data, lobby-data, ratings-data, game-data): one owner service + its store" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2238" width="370" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE5" value="«local socket»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#7F7F7F;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2285" as="sourcePoint" />
+            <mxPoint x="630" y="2285" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE5Txt" value="&lt;b&gt;communication path&lt;/b&gt; through a Unix socket on the host" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2275" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;endSize=6;strokeColor=#000000;strokeWidth=1.5;fontSize=10;fontStyle=1;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2320" as="sourcePoint" />
+            <mxPoint x="630" y="2320" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE6Txt" value="port mapping host port → container port" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2310" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgE7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2355" as="sourcePoint" />
+            <mxPoint x="630" y="2355" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE7Txt" value="storage mount (named volume)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2345" width="370" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="lgNote" value="A &lt;b&gt;communication path&lt;/b&gt; joins two nodes that exchange data at runtime. It is labelled only with the channel it uses (as «internet» / «intranet» in Bass et al.). The protocol, the direction and the content of each interaction are defined by the connectors of the C&amp;C view. Every path inside the host joins one container to one container (1 to 1). A container drawn across two zones is attached to both networks; its &lt;i&gt;networks:&lt;/i&gt; line lists every attachment." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="2385" width="470" height="120" as="geometry" />
+        </mxCell>
         <!-- PORT MAPPING TABLE -->
-        <mxCell id="portTable" value="&lt;div style=&quot;font-size:13px;font-weight:bold;margin-bottom:4px&quot;&gt;PORT MAPPING (host port → container port)&lt;/div&gt;&lt;table border=&quot;1&quot; cellpadding=&quot;2&quot; style=&quot;border-collapse:collapse;width:100%;font-size:10px;&quot;&gt;&lt;tr style=&quot;background:#D9D9D9;font-weight:bold&quot;&gt;&lt;td&gt;Container&lt;/td&gt;&lt;td&gt;Container port&lt;/td&gt;&lt;td&gt;Host port&lt;/td&gt;&lt;td&gt;Docker networks&lt;/td&gt;&lt;td&gt;Note&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;80/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;80&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;redirects to 443&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;443/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;443&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;TLS 1.2 / 1.3, HTTP/2, certificate from certs/&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;edge, services&lt;/td&gt;&lt;td&gt;entryPoint web&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ping, healthcheck only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;frontend&lt;/td&gt;&lt;td&gt;3000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-manager&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, lobby-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;game-logic&lt;/td&gt;&lt;td&gt;8081/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, game-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;bot-service&lt;/td&gt;&lt;td&gt;8090/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-service&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management UI&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;lobby-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;redis&lt;/td&gt;&lt;td&gt;6379/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;game-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div style=&quot;font-size:10px;margin-top:6px&quot;&gt;— = not mapped to the host. Only reverse-proxy has &lt;i&gt;ports:&lt;/i&gt; in docker-compose.yml. Every network except public has &lt;i&gt;internal: true&lt;/i&gt;, so Docker cannot map their ports to the host.&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;strokeColor=#000000;fillColor=#FFFFFF;spacing=8;overflow=fill;" vertex="1" parent="1">
-          <mxGeometry x="1050" y="1700" width="3050" height="600" as="geometry" />
+        <mxCell id="portTable" value="&lt;div style=&quot;font-size:13px;font-weight:bold;margin-bottom:4px&quot;&gt;PORT MAPPING (host port → container port)&lt;/div&gt;&lt;table border=&quot;1&quot; cellpadding=&quot;2&quot; style=&quot;border-collapse:collapse;width:100%;font-size:10px;&quot;&gt;&lt;tr style=&quot;background:#D9D9D9;font-weight:bold&quot;&gt;&lt;td&gt;Container&lt;/td&gt;&lt;td&gt;Container port&lt;/td&gt;&lt;td&gt;Host port&lt;/td&gt;&lt;td&gt;Docker networks&lt;/td&gt;&lt;td&gt;Note&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;80/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;80&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;redirects to 443&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;443/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;443&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;TLS 1.2 / 1.3, HTTP/2, certificate from certs/&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;edge, services&lt;/td&gt;&lt;td&gt;entryPoint web&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ping, healthcheck only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;frontend&lt;/td&gt;&lt;td&gt;3000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-manager&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, lobby-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;game-logic&lt;/td&gt;&lt;td&gt;8081/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, game-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;bot-service&lt;/td&gt;&lt;td&gt;8090/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-service&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb (alias rabbitmq)&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP, balanced to the 3 nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management API of any node&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP (reached through rabbitmq-lb)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management UI&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;4369, 25672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;epmd and Erlang distribution between nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;lobby-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;redis&lt;/td&gt;&lt;td&gt;6379/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;game-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div style=&quot;font-size:10px;margin-top:6px&quot;&gt;— = not mapped to the host. Only reverse-proxy has &lt;i&gt;ports:&lt;/i&gt; in docker-compose.yml. Every network except public has &lt;i&gt;internal: true&lt;/i&gt;, so Docker cannot map their ports to the host.&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;strokeColor=#000000;fillColor=#FFFFFF;spacing=8;overflow=fill;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="1980" width="3050" height="600" as="geometry" />
+        </mxCell>
+        <mxCell id="dMq" value="«deployed_in»&lt;br&gt;×3, one replica&lt;br&gt;per node" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="swMq" target="clusterMq">
+          <mxGeometry relative="1" as="geometry" x="0.62">
+            <Array as="points">
+              <mxPoint x="2035" y="250" />
+              <mxPoint x="1952" y="250" />
+              <mxPoint x="1952" y="1290" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dMqLb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="swMqLb" target="exMqLb">
+          <mxGeometry relative="1" as="geometry" x="-0.55">
+            <Array as="points">
+              <mxPoint x="2270" y="945" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pLbMq1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMqLb" target="nodeMq1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2085" y="1112" />
+              <mxPoint x="2085" y="1170" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mMq1" value="mount" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq1" target="volMq1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pLbMq2" value="«messaging&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMqLb" target="nodeMq2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2180" y="1112" />
+              <mxPoint x="2180" y="1170" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mMq2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq2" target="volMq2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pLbMq3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMqLb" target="nodeMq3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2326" y="1112" />
+              <mxPoint x="2326" y="1170" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="mMq3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq3" target="volMq3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pMq12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq1" target="nodeMq2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pMq23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq2" target="nodeMq3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pMq13" value="«messaging network» · Erlang distribution, Raft" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#D79B00;strokeWidth=2;fontSize=10;fontColor=#7F4F00;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;" edge="1" parent="1" source="nodeMq1" target="nodeMq3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1990" y="1420" />
+              <mxPoint x="2370" y="1420" />
+            </Array>
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>

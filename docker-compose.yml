@@ -174,7 +174,7 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
-      rabbitmq:
+      rabbitmq-lb:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
@@ -233,7 +233,7 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      rabbitmq:
+      rabbitmq-lb:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "/app", "-healthcheck"]
@@ -302,7 +302,7 @@ services:
     depends_on:
       ratings-postgres:
         condition: service_healthy
-      rabbitmq:
+      rabbitmq-lb:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
@@ -331,35 +331,90 @@ services:
       start_period: 20s
       start_interval: 2s
 
-  rabbitmq:
-    image: rabbitmq:3.13.7-management-alpine
-    hostname: rabbitmq
+  # Cluster Pattern (Prototipo 4, docs/p4/cluster.md): bololo_mq corre en un clúster
+  # Active/Active de 3 nodos RabbitMQ simétricos (rabbitmq-1..3) con colas quorum, que
+  # replican cada mensaje en la mayoría de los nodos antes de confirmarlo. rabbitmq-lb es
+  # el balanceador (HAProxy) frente al clúster y responde al nombre "rabbitmq" en la red
+  # messaging: los clientes no cambian su RABBITMQ_URL y ven un solo broker lógico.
+  rabbitmq-lb:
+    image: haproxy:3.2.28-alpine
     restart: unless-stopped
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        (
-          until rabbitmq-diagnostics -q check_running >/dev/null 2>&1; do sleep 2; done
-          rabbitmqctl -q import_definitions /etc/rabbitmq/topology.json \
-            || echo "ERROR: no se pudo declarar la topología de rabbitmq/topology.json" >&2
-        ) &
-        exec docker-entrypoint.sh rabbitmq-server
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Falta RABBITMQ_USER en .env}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
-      - ./rabbitmq/topology.json:/etc/rabbitmq/topology.json:ro
+      - ./rabbitmq/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
     networks:
-      - messaging
+      messaging:
+        aliases:
+          - rabbitmq
+    # Arranca con el clúster completo para que las colas nazcan con sus 3 réplicas.
+    # Después, la caída de un nodo no lo afecta: deja de enviarle conexiones.
+    depends_on:
+      rabbitmq-1:
+        condition: service_healthy
+      rabbitmq-2:
+        condition: service_healthy
+      rabbitmq-3:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmqctl -q list_queues name > /tmp/queues && grep -qx lobby.game-ended /tmp/queues && grep -qx ratings.game-finished /tmp/queues"]
+      # 503 si no queda ningún nodo AMQP sano (monitor fail en haproxy.cfg).
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8404/healthz"]
       interval: 10s
       timeout: 3s
-      retries: 6
-      start_period: 60s
+      retries: 5
+      start_period: 10s
       start_interval: 2s
+  rabbitmq-1:
+    <<: &rabbitmq-node
+      image: rabbitmq:3.13.7-management-alpine
+      restart: unless-stopped
+      # El nombre del nodo Erlang es rabbit@<hostname>; cluster.conf lista esos nombres.
+      entrypoint: ["/bin/sh", "/usr/local/bin/cluster-entrypoint.sh"]
+      environment:
+        RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Falta RABBITMQ_USER en .env}
+        RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}
+        RABBITMQ_SEED_NODE: rabbitmq-1
+      secrets:
+        - rabbitmq_erlang_cookie
+      networks:
+        - messaging
+      depends_on:
+        init:
+          condition: service_completed_successfully
+      healthcheck:
+        # Sano solo si el nodo corre dentro del clúster y ya ve la topología importada.
+        # Un nodo pausado por pause_minority falla aquí.
+        test: ["CMD-SHELL", "rabbitmqctl -q list_queues name > /tmp/queues && grep -qx lobby.game-ended /tmp/queues && grep -qx ratings.game-finished /tmp/queues"]
+        interval: 10s
+        timeout: 5s
+        retries: 6
+        start_period: 90s
+        start_interval: 2s
+    hostname: rabbitmq-1
+    volumes:
+      - rabbitmq-1-data:/var/lib/rabbitmq
+      - &rabbitmq-entrypoint ./rabbitmq/cluster-entrypoint.sh:/usr/local/bin/cluster-entrypoint.sh:ro
+      - &rabbitmq-conf ./rabbitmq/cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - &rabbitmq-topology ./rabbitmq/topology.json:/etc/rabbitmq/topology.json:ro
+  rabbitmq-2:
+    <<: *rabbitmq-node
+    hostname: rabbitmq-2
+    volumes:
+      - rabbitmq-2-data:/var/lib/rabbitmq
+      - *rabbitmq-entrypoint
+      - *rabbitmq-conf
+      - *rabbitmq-topology
+  rabbitmq-3:
+    <<: *rabbitmq-node
+    hostname: rabbitmq-3
+    volumes:
+      - rabbitmq-3-data:/var/lib/rabbitmq
+      - *rabbitmq-entrypoint
+      - *rabbitmq-conf
+      - *rabbitmq-topology
 
   postgres:
     image: postgres:16.15-alpine
@@ -438,10 +493,15 @@ secrets:
     file: ./secrets/jwt/game-private.pem
   game_public_key:
     file: ./secrets/jwt/game-public.pem
+  # Cookie de Erlang compartida por los nodos del clúster de RabbitMQ (bootstrap/init.sh).
+  rabbitmq_erlang_cookie:
+    file: ./secrets/rabbitmq/erlang.cookie
 
 volumes:
   pg-data:
   auth-pg-data:
   ratings-pg-data:
-  rabbitmq-data:
+  rabbitmq-1-data:
+  rabbitmq-2-data:
+  rabbitmq-3-data:
   redis-data:

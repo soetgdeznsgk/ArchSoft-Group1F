@@ -1,0 +1,37 @@
+# [04:36:12] El nodo que cayó vuelve al clúster sin intervención manual
+$ docker compose ps --format '{{.Service}}\t{{.Status}}' rabbitmq-lb rabbitmq-1 rabbitmq-2 rabbitmq-3
+rabbitmq-1	Up 12 seconds
+rabbitmq-2	Up About a minute
+rabbitmq-3	Up 12 minutes
+rabbitmq-lb	Up 12 minutes
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q cluster_status | sed -n '/Running Nodes/,/Versions/p'
+Running Nodes
+
+rabbit@rabbitmq-1
+rabbit@rabbitmq-2
+rabbit@rabbitmq-3
+
+Versions
+
+# [04:36:14] Cada cola quorum vuelve a tener sus 3 réplicas en línea
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type leader members online
+name	type	leader	members	online
+ratings.game-finished.dead	quorum	rabbit@rabbitmq-3	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+ratings.game-finished	quorum	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.game-ended	quorum	rabbit@rabbitmq-2	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]
+lobby.game-ended.dead	quorum	rabbit@rabbitmq-2	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]
+
+# [04:36:15] Estado Raft de una cola: los 3 miembros con el mismo índice de commit (réplicas al día)
+# columnas: nodo, estado Raft, membresía, último índice del log, último escrito, último aplicado, índice de commit, índice del snapshot, término, versión
+$ docker compose exec -T rabbitmq-1 rabbitmq-queues -q quorum_status lobby.game-ended --formatter table --no-table-headers
+rabbit@rabbitmq-1	follower	voter	66	66	66	66	64	8	3
+rabbit@rabbitmq-2	leader	voter	66	66	66	66	64	8	3
+rabbit@rabbitmq-3	follower	voter	66	66	66	66	64	8	3
+
+# [04:36:16] El balanceador vuelve a enviar conexiones al nodo
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 UP (conexiones activas: 0)
+  rabbitmq-2 UP (conexiones activas: 1)
+  rabbitmq-3 UP (conexiones activas: 2)
+

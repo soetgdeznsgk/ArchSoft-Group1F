@@ -256,7 +256,7 @@ docker compose ps
 
 `up` crea e inicia todos los servicios del archivo Compose; `-d` los deja ejecutándose en segundo plano; `--build` construye las imágenes del proyecto; `--wait` espera a que los servicios estén en estado `running` o `healthy`. En `docker compose ps`, los servicios con healthcheck deben aparecer como `healthy`.
 
-No hay que generar nada a mano antes del primer `up`. El servicio `init` ([`bootstrap/`](../bootstrap/)) corre antes que los demás y, si faltan, genera el certificado del borde (`api-gateway/certs/`, con `scripts/gen-certs.sh`) y las claves de los JWT (`secrets/jwt/`, con `scripts/gen-jwt-keys.sh`). Si ya existen no los toca. También borra las carpetas vacías que Docker deja en su lugar cuando el stack se arrancó alguna vez sin ellos (error `is a directory`). Ver su salida: `docker compose logs init`.
+No hay que generar nada a mano antes del primer `up`. El servicio `init` ([`bootstrap/`](../bootstrap/)) corre antes que los demás y, si faltan, genera el certificado del borde (`api-gateway/certs/`, con `scripts/gen-certs.sh`) las claves de los JWT (`secrets/jwt/`, con `scripts/gen-jwt-keys.sh`) y la cookie de Erlang del clúster de RabbitMQ (`secrets/rabbitmq/erlang.cookie`, Prototipo 4: [`p4/cluster.md`](p4/cluster.md)). Si ya existen no los toca. También borra las carpetas vacías que Docker deja en su lugar cuando el stack se arrancó alguna vez sin ellos (error `is a directory`). Ver su salida: `docker compose logs init`.
 
 `gen-jwt-keys.sh` crea en `secrets/jwt/` (no versionada) un par RSA para las sesiones, que firma Auth, y otro para las partidas, que firma el Lobby. Compose monta en cada contenedor solo las claves que necesita.
 

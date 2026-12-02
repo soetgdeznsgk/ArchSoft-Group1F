@@ -1,0 +1,29 @@
+# [03:14:20] Partida g_e0c02b03fda9 (sala l_e087360f762c) entre dos cuentas, iniciada por la API pública
+# [03:14:20] Caída abrupta de rabbitmq antes de que termine la partida; vuelve a los 30 s, como en 02
+$ docker compose kill -s SIGKILL rabbitmq
+ Container bololo-integrado-rabbitmq-1 Killing 
+ Container bololo-integrado-rabbitmq-1 Killed 
+
+# [03:14:26] t=5s · fin de la partida: se publica game.ended como lo hace game-logic
+$ publish_game_ended  # ver scripts/p4-cluster-evidence.sh
+intento 1: falla AMQPConnectionError (t=0.0 s)
+intento 2: falla AMQPConnectionError (t=1.0 s)
+intento 3: falla AMQPConnectionError (t=3.0 s)
+intento 4: falla AMQPConnectionError (t=7.0 s)
+intento 5: falla AMQPConnectionError (t=15.0 s)
+intento 6: falla AMQPConnectionError (t=31.1 s)
+6 intentos fallidos: game-logic deja el resultado pendiente y queda degraded
+
+# [03:15:14] Resultado que ve el jugador
+$ curl https://localhost:8443/api/lobbies/l_e087360f762c  -> status
+IN_GAME
+
+$ curl https://localhost:8443/api/ratings/players/8b4e34ec-e233-4cba-a9f3-28c778fa7556  -> rating
+sin puntaje (la partida no llegó a Ratings)
+
+# 48.0 s después del fin de la partida el resultado no había llegado al Lobby ni a Ratings
+
+# [03:15:14] rabbitmq volvió
+$ docker compose ps -a --format '{{.Service}}\t{{.Status}}' rabbitmq
+rabbitmq	Up 22 seconds
+

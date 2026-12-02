@@ -1,6 +1,6 @@
 # Vista de capas (Layered View) · Bololó
 
-Prototipo 3 · Equipo 1F. Diagrama editable: [`layered-view.drawio`](layered-view.drawio). Imagen: [`layered-view.png`](layered-view.png) (exportarla de nuevo desde el `.drawio` tras cada cambio).
+Prototipo 3, actualizada en el Prototipo 4 (Cluster Pattern) · Equipo 1F. Diagrama editable: [`layered-view.drawio`](layered-view.drawio). Imagen: [`layered-view.png`](layered-view.png) (exportarla de nuevo desde el `.drawio` tras cada cambio).
 
 ![Vista de capas de Bololó](layered-view.png)
 
@@ -45,11 +45,13 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 |---|---|---|
 | **T1 · Cliente** | El navegador del jugador (elemento externo, no es componente de BOLOLó) | Ejecuta el HTML, el JavaScript y p5.js que descarga de `bololo_web_ssr`. BOLOLó no despliega nada en el T1 |
 | **T2 · Servidor de aplicación** | `bololo_reverse_proxy`, `bololo_gat`, `bololo_web_ssr`, `bololo_auth`, `bololo_ratings`, `bololo_bots`, `bololo_lobby`, `bololo_game` | Contenedores de Compose sin estado propio: todo el estado está en el T3. Arriba el borde (proxy y gateway), abajo los servicios |
-| **T3 · Datos y mensajería** | `bololo_auth_db`, `bololo_lobby_db`, `bololo_ratings_db` (PostgreSQL), `bololo_game_db` (Redis) y `bololo_mq` (RabbitMQ) | Servidores con volumen propio. Sobreviven a reinicios y a reemplazos del T2 |
+| **T3 · Datos y mensajería** | `bololo_auth_db`, `bololo_lobby_db`, `bololo_ratings_db` (PostgreSQL), `bololo_game_db` (Redis) y `bololo_mq` (clúster RabbitMQ de 3 nodos con su balanceador) | Servidores con volumen propio. Sobreviven a reinicios y a reemplazos del T2 |
 
 **Una sola pieza de presentación.** `bololo_web_ssr` genera el HTML inicial del menú y sirve los archivos de las tres pantallas (menú y salas, mesa Clásico y mesa Camaleón) y de las librerías del cliente. Esos archivos se ejecutan en el navegador, pero se versionan, se construyen y se despliegan junto con `bololo_web_ssr`, así que se documentan como parte de ese componente y no como componentes aparte.
 
 **RabbitMQ va en el T3.** Es infraestructura durable: tiene volumen y los mensajes son persistentes. Los servicios del T2 lo usan, y él no usa nada de arriba. Quienes publican y consumen eventos son código de cada servicio, así que están en el T2, en su capa de entradas o de integración.
+
+**`bololo_mq` es un clúster (Prototipo 4, [Cluster Pattern](p4/cluster.md)).** Por dentro tiene dos capas. Arriba está **Balanceo**: `bololo_mq_lb` (HAProxy) recibe todas las conexiones AMQP y las reparte entre los nodos sanos. Abajo están los **Nodos del clúster**: tres segmentos simétricos, `rabbitmq-1`, `rabbitmq-2` y `rabbitmq-3`, cada uno con una réplica de las colas quorum. Para los servicios del T2 sigue siendo un solo componente: las flechas C13, C14 y C15 llegan a la capa de balanceo, y esa capa usa la de nodos. Los nodos se replican entre sí dentro de su capa.
 
 Todo el T2 y el T3 corren hoy en un solo host Docker. La separación entre ellos la imponen las redes (escenarios 2 y 3), y la vista de despliegue muestra en qué contenedor queda cada elemento.
 
@@ -173,6 +175,7 @@ Grafo de los servicios del T2: SSR → Ratings; Bots → Auth, Lobby y Game; Lob
 | **SSR con hidratación y cliente delgado** | `bololo_web_ssr` entrega el menú ya renderizado y los archivos de las mesas; en el navegador, las mesas solo dibujan la vista que manda `bololo_game` y envían acciones |
 | **Reverse Proxy + API Gateway** en el borde del T2 | `bololo_reverse_proxy` filtra y limita; `bololo_gat` enruta (escenarios 2 y 5) |
 | **Publish-Subscribe** hacia el T3 | `bololo_mq`, exchange `bololo.events` |
+| **Cluster** (Active/Active, 3 nodos simétricos) | `bololo_mq`: balanceador + 3 nodos RabbitMQ con colas quorum (Prototipo 4, [`p4/cluster.md`](p4/cluster.md)) |
 | **Base de datos por servicio** | Cada almacén del T3 tiene un solo dueño en el T2 |
 
 **Atributos de calidad que favorece esta estructura:**
@@ -191,6 +194,8 @@ La vista del Prototipo 2 tenía 5 capas a nivel de sistema: Presentación-client
 - Los **segmentos** dividen una capa por función.
 
 Además, incorpora `bololo_reverse_proxy` (escenario 2), el límite de tasa en su capa de filtros (escenario 5) y la Limited View de `bololo_game` (escenario 4).
+
+**Prototipo 4.** `bololo_mq` pasa de una caja sin capas a un clúster con dos capas internas (Balanceo y Nodos del clúster, con un segmento por nodo). El T3 se alargó para que entre, y el resto del diagrama no cambió.
 
 **Presentación con un solo componente.** Se retiraron `bololo_lobby_fe`, `bololo_game_fe` y la capa «Librerías del cliente» del T1. `bololo_web_ssr` es el único componente de presentación: sirve el menú renderizado y los archivos de las dos mesas y de p5.js. El T1 queda con el navegador del jugador, que es externo, y su flecha va directo a `bololo_reverse_proxy` (C1 y C3).
 

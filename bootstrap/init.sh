@@ -2,7 +2,9 @@
 # Prepara los archivos que el stack necesita y que no se versionan (.gitignore):
 #   secrets/jwt/*.pem            claves RS256 de los JWT  (scripts/gen-jwt-keys.sh)
 #   api-gateway/certs/bololo.*   certificado TLS del borde (scripts/gen-certs.sh)
-# Corre como servicio "init" antes que reverse-proxy, auth, lobby-manager y game-logic.
+#   secrets/rabbitmq/erlang.cookie  cookie compartida por los nodos del clúster de RabbitMQ
+# Corre como servicio "init" antes que reverse-proxy, auth, lobby-manager, game-logic y
+# los nodos rabbitmq-1..3.
 # Si los archivos ya existen no cambia nada, así que se puede ejecutar en cada "up".
 set -euo pipefail
 cd /repo
@@ -10,10 +12,11 @@ cd /repo
 KEYS=(secrets/jwt/session-private.pem secrets/jwt/session-public.pem
       secrets/jwt/game-private.pem secrets/jwt/game-public.pem)
 CERTS=(api-gateway/certs/bololo.crt api-gateway/certs/bololo.key)
+COOKIE=secrets/rabbitmq/erlang.cookie
 
 # Si el stack arrancó alguna vez sin estos archivos, Docker creó en su lugar carpetas
 # vacías con el mismo nombre, y los contenedores fallan con "is a directory".
-for f in "${KEYS[@]}" "${CERTS[@]}"; do
+for f in "${KEYS[@]}" "${CERTS[@]}" "$COOKIE"; do
   if [[ -d $f ]]; then
     if rmdir "$f" 2>/dev/null; then
       echo "Carpeta vacía eliminada: $f"
@@ -48,6 +51,18 @@ if missing "${CERTS[@]}"; then
   created=true
 else
   echo "Certificado TLS: ya existe"
+fi
+
+# Cookie de Erlang del clúster de RabbitMQ (docs/p4/cluster.md): 64 caracteres hexadecimales
+# aleatorios. Los tres nodos la reciben como Docker secret; quien no la tenga no puede unirse
+# al clúster ni administrarlo con rabbitmqctl. Sin salto de línea final y solo para el dueño.
+if missing "$COOKIE"; then
+  mkdir -p "$(dirname "$COOKIE")"
+  (umask 077 && openssl rand -hex 32 | tr -d '\n' >"$COOKIE")
+  echo "Cookie de Erlang del clúster de RabbitMQ generada: $COOKIE"
+  created=true
+else
+  echo "Cookie de Erlang del clúster de RabbitMQ: ya existe"
 fi
 
 # En Linux el contenedor escribe como root: devuelve los archivos al dueño del repositorio

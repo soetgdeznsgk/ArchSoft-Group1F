@@ -1,0 +1,24 @@
+# [04:35:26] Partida g_467981566ee5 (sala l_eda43cabbdc4) entre dos cuentas, iniciada por la API pública
+# [04:35:29] El líder de lobby.game-ended está en rabbitmq-1
+# [04:35:29] Caída abrupta de rabbitmq-1 antes de que termine la partida; vuelve a los 30 s, como en 02
+$ docker compose kill -s SIGKILL rabbitmq-1
+ Container bololo-integrado-rabbitmq-1-1 Killing 
+ Container bololo-integrado-rabbitmq-1-1 Killed 
+
+# [04:35:34] t=5s · fin de la partida: se publica game.ended como lo hace game-logic
+$ publish_game_ended  # ver scripts/p4-cluster-evidence.sh
+intento 1: confirmado por el broker (t=0.2 s)
+
+# [04:35:37] Resultado que ve el jugador
+$ curl https://localhost:8443/api/lobbies/l_eda43cabbdc4  -> status
+CLOSED
+
+$ curl https://localhost:8443/api/ratings/players/9781b702-2737-44e5-aa6d-d56ae668b35f  -> rating
+1016
+
+# Tiempo desde el fin de la partida hasta ver la sala cerrada y el puntaje: 2.2 s
+
+# [04:36:00] rabbitmq-1 volvió
+$ docker compose ps -a --format '{{.Service}}\t{{.Status}}' rabbitmq-1
+rabbitmq-1	Up Less than a second
+
