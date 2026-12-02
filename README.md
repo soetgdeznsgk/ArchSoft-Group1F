@@ -72,3 +72,4 @@ Convenciones:
 | [`ratings-service/`](ratings-service) | Ranking Elo por modo, alimentado por RabbitMQ | Ver [ratings-service/README.md](ratings-service/README.md) y [docs/ratings-service.md](docs/ratings-service.md) |
 | [`reverse-proxy/`](reverse-proxy) | Nginx: único punto de entrada; TLS 1.2/1.3 con HSTS en :443, :80 solo redirige ([escenario 1](docs/p3/esc1.md)); solo deja pasar las rutas públicas ([escenario 2](docs/p3/esc2.md)) | Ver su README |
 | [`api-gateway/`](api-gateway) | Traefik: enrutamiento por ruta hacia los servicios; sin puertos publicados, solo lo alcanza el proxy | Ver su README |
+| [`rabbitmq/`](rabbitmq) | `bololo_mq` como clúster Active/Active de 3 nodos RabbitMQ con colas quorum, detrás de un HAProxy (`rabbitmq-lb`, alias `rabbitmq`). Tolera la caída de un nodo ([Cluster Pattern, Prototipo 4](docs/p4/cluster.md)) | `docker compose exec rabbitmq-1 rabbitmqctl cluster_status`; evidencia con `scripts/p4-cluster-evidence.sh` |

@@ -29,6 +29,10 @@ QUEUE = "lobby.game-ended"
 DEAD_EXCHANGE = "lobby.dead"
 DEAD_QUEUE = "lobby.game-ended.dead"
 RETRY_S = 2
+# Colas quorum: bololo_mq es un clúster de 3 nodos (docs/p4/cluster.md) y cada mensaje queda
+# replicado en la mayoría antes de confirmarse. Debe coincidir con rabbitmq/topology.json:
+# RabbitMQ rechaza (PRECONDITION_FAILED) una redeclaración con otro x-queue-type.
+QUEUE_ARGUMENTS = {"x-queue-type": "quorum"}
 
 
 async def apply_game_ended(service: LobbyService, body: bytes) -> ResultOut:
@@ -81,8 +85,10 @@ class GameEndedConsumer:
         await channel.set_qos(prefetch_count=1)
         exchange = await channel.declare_exchange(EXCHANGE, aio_pika.ExchangeType.TOPIC, durable=True)
         dead_exchange = await channel.declare_exchange(DEAD_EXCHANGE, aio_pika.ExchangeType.FANOUT, durable=True)
-        dead_queue = await channel.declare_queue(DEAD_QUEUE, durable=True)
+        dead_queue = await channel.declare_queue(DEAD_QUEUE, durable=True, arguments=QUEUE_ARGUMENTS)
         await dead_queue.bind(dead_exchange)
-        queue = await channel.declare_queue(QUEUE, durable=True, arguments={"x-dead-letter-exchange": DEAD_EXCHANGE})
+        queue = await channel.declare_queue(
+            QUEUE, durable=True, arguments={**QUEUE_ARGUMENTS, "x-dead-letter-exchange": DEAD_EXCHANGE}
+        )
         await queue.bind(exchange, routing_key=ROUTING_KEY)
         return queue

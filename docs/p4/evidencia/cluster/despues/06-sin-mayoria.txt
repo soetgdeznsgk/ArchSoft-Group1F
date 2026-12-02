@@ -1,0 +1,52 @@
+# [04:18:05] Caen 2 de los 3 nodos (rabbitmq-2 y rabbitmq-3)
+$ docker compose kill -s SIGKILL rabbitmq-2 rabbitmq-3
+ Container bololo-integrado-rabbitmq-3-1 Killing 
+ Container bololo-integrado-rabbitmq-2-1 Killing 
+ Container bololo-integrado-rabbitmq-3-1 Killed 
+ Container bololo-integrado-rabbitmq-2-1 Killed 
+
+# [04:18:18] rabbitmq-1 queda solo, en minoría, y se pausa
+$ docker compose exec -T rabbitmq-1 rabbitmq-diagnostics -q check_running
+Error:
+RabbitMQ on node rabbit@rabbitmq-1 is not running or has not fully booted yet (check with is_booting)
+
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 DOWN (conexiones activas: 0)
+  rabbitmq-2 MAINT (resolution) (conexiones activas: 0)
+  rabbitmq-3 MAINT (resolution) (conexiones activas: 0)
+
+$ docker compose exec -T rabbitmq-lb wget -q -S -O /dev/null http://127.0.0.1:8404/healthz 2>&1 | head -1
+  HTTP/1.1 503 Service Unavailable
+
+# [04:18:19] El publicador no consigue conexión ni confirmación: lo sabe y reintenta, no da nada por entregado
+$ publish_game_ended  # mensaje de prueba con un gameId que no existe
+intento 1: falla AMQPConnectionError (t=0.0 s)
+intento 2: falla AMQPConnectionError (t=1.0 s)
+intento 3: falla AMQPConnectionError (t=3.0 s)
+3 intentos fallidos (la sonda se detiene aquí; game-logic seguiría hasta 6)
+
+# [04:18:23] Vuelven los 2 nodos: el clúster recupera la mayoría y rabbitmq-1 se reanuda solo
+$ docker start $(docker compose ps -aq rabbitmq-2) $(docker compose ps -aq rabbitmq-3)
+0e04e1ccba80cf710f6945d027a2ed2a5976d0c2a947a8381eba787502641b85
+c7a0ea7eb154d90af05e48827915f2891a7e0082d8194fa2176e1facb5820da1
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q cluster_status | sed -n '/Running Nodes/,/Versions/p'
+Running Nodes
+
+rabbit@rabbitmq-1
+rabbit@rabbitmq-2
+rabbit@rabbitmq-3
+
+Versions
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type online messages
+name	type	online	messages
+ratings.game-finished	quorum	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	0
+ratings.game-finished.dead	quorum	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	0
+lobby.game-ended	quorum	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	0
+lobby.game-ended.dead	quorum	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	0
+
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 UP (conexiones activas: 3)
+  rabbitmq-2 UP (conexiones activas: 0)
+  rabbitmq-3 UP (conexiones activas: 0)

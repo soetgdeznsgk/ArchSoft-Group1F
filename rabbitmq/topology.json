@@ -5,10 +5,10 @@
     {"name": "bololo.events.dead", "vhost": "/", "type": "fanout", "durable": true, "auto_delete": false, "internal": false, "arguments": {}}
   ],
   "queues": [
-    {"name": "lobby.game-ended", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "lobby.dead"}},
-    {"name": "lobby.game-ended.dead", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}},
-    {"name": "ratings.game-finished", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-dead-letter-exchange": "bololo.events.dead"}},
-    {"name": "ratings.game-finished.dead", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {}}
+    {"name": "lobby.game-ended", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum", "x-dead-letter-exchange": "lobby.dead"}},
+    {"name": "lobby.game-ended.dead", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}},
+    {"name": "ratings.game-finished", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum", "x-dead-letter-exchange": "bololo.events.dead"}},
+    {"name": "ratings.game-finished.dead", "vhost": "/", "durable": true, "auto_delete": false, "arguments": {"x-queue-type": "quorum"}}
   ],
   "bindings": [
     {"source": "bololo.events", "vhost": "/", "destination": "lobby.game-ended", "destination_type": "queue", "routing_key": "game.ended", "arguments": {}},

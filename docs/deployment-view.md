@@ -7,7 +7,7 @@
 | Network segmentation | Scenario 3 (Network Segmentation): the shared `internal` network is replaced by `services`, one data network per store and `messaging` (section 3.1) |
 | Editable diagram | [`deployment-view.drawio`](deployment-view.drawio) (draw.io / diagrams.net or the VS Code "Draw.io Integration" extension) |
 | Description for the deliverable (Spanish) | [`deployment-view-descripcion.md`](deployment-view-descripcion.md): elements, relations and architectural patterns |
-| Source of truth | `docker-compose.yml`, `reverse-proxy/`, `api-gateway/traefik.yml`, `rabbitmq/topology.json`, every component's `Dockerfile`, `pom.xml`, `go.mod`, `mix.lock`, `requirements.txt`, on `main` @ `f4ed7a0` |
+| Source of truth | `docker-compose.yml`, `reverse-proxy/`, `api-gateway/traefik.yml`, `rabbitmq/topology.json`, `rabbitmq/cluster.conf`, `rabbitmq/haproxy.cfg`, every component's `Dockerfile`, `pom.xml`, `go.mod`, `mix.lock`, `requirements.txt`, on `main` @ `f4ed7a0`, plus the Cluster Pattern of Prototype 4 (`feature/p4-cluster`, [`p4/cluster.md`](p4/cluster.md)) |
 | Related views | C&C view and layered view (software element names `bololo_*`) |
 
 ## Contents
@@ -39,7 +39,7 @@ In Bass, Clements and Kazman, the deployment structure belongs to the **allocati
 
 Consequences for this view:
 
-- **`«deployed_in»`** goes from each software element to the execution environment that runs it, inside its container. Every software element has exactly one target (section 4).
+- **`«deployed_in»`** goes from each software element to the execution environment that runs it, inside its container. Every software element has exactly one target, except `bololo_mq`, which is allocated to a `«cluster»` of three nodes: one replica in each node's execution environment (section 4).
 - **Communication paths, not connectors.** A line between two nodes means they exchange data at runtime. As in the Bass figure (`«internet»`, `«intranet»`), the line is labelled only with the channel it travels over: `«internet»`, `«edge network»`, `«services network»`, a data network (`«auth-data network»`, `«lobby-data network»`, `«ratings-data network»`, `«game-data network»`), `«messaging network»` or `«local socket»`. It has no arrowhead, protocol or message: the direction, the protocol and the content of each interaction are the connectors of the C&C view.
 - **The browser is an external element, not an execution environment.** It belongs to the player, not to BOLOLó, and lets the player interact with the system. `bololo_lobby_fe` and `bololo_game_fe` are deployed in the `frontend` container, which hosts their files.
 
@@ -225,9 +225,9 @@ flowchart TB
   linkStyle 38 stroke:#7F7F7F,stroke-width:2px
 ```
 
-The Mermaid version shows elements and relations only; ports, volumes and properties are in the draw.io file and in sections 3 and 5.
+The Mermaid version shows elements and relations only; ports, volumes and properties are in the draw.io file and in sections 3 and 5. It still shows the single `rabbitmq` container of Prototype 3: the broker cluster of Prototype 4 is drawn only in the draw.io file, which is the main deliverable.
 
-**Key.** White boxes outside the infrastructure are **software elements**: C&C components, C&C data stores (cylinders) and deployment specifications. The grey dashed box is an **external component** (web browser); its grey "runs on" arrow is context only. Inside the infrastructure, `«device»` and `«container»` are **nodes**, and the white `«executionEnvironment»` inside each container is what executes the software element. Red dashed `«deployed_in»` arrows are the allocated-to relation. Solid lines without arrowheads are **communication paths** between nodes, labelled with the channel only: black `«internet»` (multiplicity `*` player devices to `1` host), purple `«edge network»`, blue `«services network»`, orange `«messaging network»`, green `«<store>-data network»`, grey dashed `«local socket»`. Inside the host every path is 1 to 1. In the draw.io file the paths from `traefik` share one line that branches to each container. Black arrows are port mappings; yellow dashed lines are volume mounts. Dashed zones are Docker networks; `reverse-proxy` and `traefik` sit on the boundary of two networks. Mermaid cannot draw a container inside several zones, so each service is drawn in `services` and its links to `messaging` and to its data network show the other attachments (full membership in section 3.1).
+**Key.** White boxes outside the infrastructure are **software elements**: C&C components, C&C data stores (cylinders) and deployment specifications. The grey dashed box is an **external component** (web browser); its grey "runs on" arrow is context only. Inside the infrastructure, `«device»` and `«container»` are **nodes**, and the white `«executionEnvironment»` inside each container is what executes the software element. Red dashed `«deployed_in»` arrows are the allocated-to relation. Solid lines without arrowheads are **communication paths** between nodes, labelled with the channel only: black `«internet»` (multiplicity `*` player devices to `1` host), purple `«edge network»`, blue `«services network»`, orange `«messaging network»`, green `«<store>-data network»`, grey dashed `«local socket»`. Inside the host every path is 1 to 1. In the draw.io file the paths from `traefik` share one line that branches to each container. Black arrows are port mappings; yellow dashed lines are volume mounts. In the draw.io file, the dashed orange box inside `messaging` is the `«cluster»` of the three RabbitMQ nodes (Prototype 4, Cluster Pattern); `bololo_mq` is `«deployed_in»` the cluster (one replica per node) and `bololo_mq_lb` in the balancer that the clients reach as `rabbitmq`. Dashed zones are Docker networks; `reverse-proxy` and `traefik` sit on the boundary of two networks. Mermaid cannot draw a container inside several zones, so each service is drawn in `services` and its links to `messaging` and to its data network show the other attachments (full membership in section 3.1).
 
 ## 3. Element catalog
 
@@ -245,12 +245,13 @@ The Mermaid version shows elements and relations only; ports, volumes and proper
 | `lobby-data` network | Docker bridge, `internal: true` | `lobby-manager`, `postgres` |
 | `ratings-data` network | Docker bridge, `internal: true` | `ratings-service`, `ratings-postgres` |
 | `game-data` network | Docker bridge, `internal: true` | `game-logic`, `redis` |
-| `messaging` network | Docker bridge, `internal: true` | `lobby-manager`, `game-logic`, `ratings-service`, `rabbitmq` |
-| 13 containers | «container» | Table below |
-| 5 named volumes | Docker volume | `auth-pg-data`, `pg-data`, `ratings-pg-data`, `redis-data`, `rabbitmq-data` |
-| 4 Docker secrets | Files mounted at `/run/secrets` | `session_private_key`, `session_public_key`, `game_private_key`, `game_public_key` from `secrets/jwt/*.pem` (RSA 2048, `scripts/gen-jwt-keys.sh`) |
+| `messaging` network | Docker bridge, `internal: true` | `lobby-manager`, `game-logic`, `ratings-service` (clients), `rabbitmq-lb` (network alias `rabbitmq`) and the nodes `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3`. Clients, balancer and node-to-node traffic (Erlang distribution, Raft replication) |
+| 16 containers | «container» | Table below |
+| `«cluster»` bololo_mq | Group of 3 containers | `rabbitmq-1..3`: Active/Active, 3 symmetric nodes, quorum queues (each message is confirmed after 2 of 3 nodes wrote it). Tolerates 1 node down. `pause_minority` on partitions. Details in [`p4/cluster.md`](p4/cluster.md) |
+| 7 named volumes | Docker volume | `auth-pg-data`, `pg-data`, `ratings-pg-data`, `redis-data`, `rabbitmq-1-data`, `rabbitmq-2-data`, `rabbitmq-3-data` |
+| 5 Docker secrets | Files mounted at `/run/secrets` | `session_private_key`, `session_public_key`, `game_private_key`, `game_public_key` from `secrets/jwt/*.pem` (RSA 2048, `scripts/gen-jwt-keys.sh`); `rabbitmq_erlang_cookie` from `secrets/rabbitmq/erlang.cookie` (generated by `bootstrap/init.sh`, mounted only in the three nodes) |
 
-All networks except `public` have `internal: true`: no Internet egress and no port can be mapped to the host. Docker DNS resolves a name only inside a shared network, so a container cannot even resolve a store that is not on one of its networks. None of these networks is encrypted; TLS ends at `reverse-proxy`. Scenario 3 removed the former shared `internal` network. Service-to-service paths such as `/internal/*` (Lobby ↔ Game Logic) are not in the `reverse-proxy` allowlist: any path outside it gets `404` at the proxy, so they are only reachable from inside the `services` network. Traefik publishes only the six services labelled `traefik.enable=true` (`exposedByDefault: false`), so the stores and `rabbitmq` are never routed.
+All networks except `public` have `internal: true`: no Internet egress and no port can be mapped to the host. Docker DNS resolves a name only inside a shared network, so a container cannot even resolve a store that is not on one of its networks. None of these networks is encrypted; TLS ends at `reverse-proxy`. Scenario 3 removed the former shared `internal` network. Service-to-service paths such as `/internal/*` (Lobby ↔ Game Logic) are not in the `reverse-proxy` allowlist: any path outside it gets `404` at the proxy, so they are only reachable from inside the `services` network. Traefik publishes only the six services labelled `traefik.enable=true` (`exposedByDefault: false`), so the stores and the broker (`rabbitmq-lb` and its nodes) are never routed.
 
 | Container | Image (runtime) | Build | Networks | User | Storage and secrets |
 |---|---|---|---|---|---|
@@ -262,7 +263,8 @@ All networks except `public` have `internal: true`: no Internet egress and no po
 | `game-logic` | `gcr.io/distroless/static-debian12:nonroot` | `./game-logic`, `APP=server`, built in `golang:1.27.2-bookworm` | services, game-data, messaging | `nonroot` | Secret `game_public_key` |
 | `bot-service` | `alpine:3.20.3` | `./bot-service`, built in `hexpm/elixir:1.17.3-erlang-27.1.2-alpine-3.20.3` | services | `bot` | none |
 | `ratings-service` | `python:3.12-slim` | `./ratings-service` | services, ratings-data, messaging | `nobody` | none |
-| `rabbitmq` | `rabbitmq:3.13.7-management-alpine` | pulled | messaging | image default | `rabbitmq-data` → `/var/lib/rabbitmq`; bind mount (ro) `rabbitmq/topology.json` |
+| `rabbitmq-lb` | `haproxy:3.2.28-alpine` | pulled | messaging, alias `rabbitmq` | `haproxy` | Bind mount (ro) `rabbitmq/haproxy.cfg`. Read-only root filesystem, `cap_drop: ALL`, `no-new-privileges` |
+| `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` | `rabbitmq:3.13.7-management-alpine` | pulled | messaging | `rabbitmq` (the entrypoint starts as root to install the cookie) | `rabbitmq-N-data` → `/var/lib/rabbitmq`; bind mounts (ro) `cluster-entrypoint.sh`, `cluster.conf` → `conf.d/20-cluster.conf`, `topology.json`; secret `rabbitmq_erlang_cookie` |
 | `auth-postgres` | `postgres:16.15-alpine` | pulled | auth-data | image default | `auth-pg-data` → `/var/lib/postgresql/data` |
 | `postgres` | `postgres:16.15-alpine` | pulled | lobby-data | image default | `pg-data` → `/var/lib/postgresql/data` |
 | `ratings-postgres` | `postgres:16.15-alpine` | pulled | ratings-data | image default | `ratings-pg-data` → `/var/lib/postgresql/data` |
@@ -283,7 +285,8 @@ All networks except `public` have `internal: true`: no Internet egress and no po
 | Go 1.27.2 runtime | `game-logic` | Linked into the static binary `/app` (`CGO_ENABLED=0`); image has no shell |
 | Erlang/OTP 27.1.2 VM (BEAM) | `bot-service` | ERTS embedded in the `mix release` |
 | JVM · Eclipse Temurin JRE 21 | `auth` | `java -jar app.jar`, embedded Tomcat |
-| Erlang/OTP 26 VM + RabbitMQ 3.13.7 server | `rabbitmq` | Management plugin; imports `topology.json` once the server is running |
+| HAProxy 3.2.28 | `rabbitmq-lb` | TCP mode. `:5672` → the 3 nodes (`leastconn`, health check every 1 s, 2 failures mark a node down and close its sessions); `:15672` → management API; `127.0.0.1:8404` health and stats. Re-resolves node names through the Docker DNS |
+| Erlang/OTP 26 VM + RabbitMQ 3.13.7 server (×3) | `rabbitmq-1..3` | Management plugin; one cluster (`classic_config` peer discovery, `rabbitmq-1` is the seed on first boot); quorum queues with 3 replicas; continuous membership reconciliation; imports `topology.json` once the node is running |
 | PostgreSQL 16.15 server (×3) | `auth-postgres`, `postgres`, `ratings-postgres` | One DBMS per data store |
 | Redis 7.4.11 server | `redis` | AOF `everysec`, `requirepass` |
 
@@ -302,11 +305,12 @@ All networks except `public` have `internal: true`: no Internet egress and no po
 | `bololo_game` | Component | Go (module `go 1.26.0`), gorilla/websocket 1.5.3, go-redis/v9 9.7.3, amqp091-go 1.16.0 |
 | `bololo_bots` 1.0.0 | Component | Elixir 1.17.3, Bandit 1.14.0, Plug 1.20.3, Req 0.7.5, Mint 1.11.0, mint_web_socket 1.0.6, Jason 1.4.5 |
 | `bololo_ratings` | Component | Python 3.12, FastAPI 0.143.0, asyncpg 0.32.0, aio-pika 10.2.1 |
-| `bololo_mq` | Component | RabbitMQ 3.13.7; exchanges, queues and bindings in `rabbitmq/topology.json` |
+| `bololo_mq` | Component | RabbitMQ 3.13.7 cluster; exchanges, quorum queues and bindings in `rabbitmq/topology.json`; cluster settings in `rabbitmq/cluster.conf` |
+| `bololo_mq_lb` | Component | HAProxy configuration `rabbitmq/haproxy.cfg`: the single entry point of the broker cluster |
 | `bololo_auth_db`, `bololo_lobby_db`, `bololo_ratings_db` | Data store | Databases `bololo_auth`, `bololo`, `bololo_ratings` |
 | `bololo_game_db` | Data store | Redis keyspace `bololo:*` |
 | TLS certificate | Deployment spec | `certs/bololo.crt` + `.key` (ECDSA P-256, signed by the local CA from `scripts/gen-certs.sh`) |
-| `docker-compose.yml` + `.env` + secrets | Deployment spec | 13 services, 8 networks, 5 volumes, 4 secrets |
+| `docker-compose.yml` + `.env` + secrets | Deployment spec | 16 services, 8 networks, 7 volumes, 5 secrets |
 
 ## 4. Allocation relation and communication paths
 
@@ -321,7 +325,8 @@ All networks except `public` have `internal: true`: no Internet egress and no po
 | `bololo_game_fe` | Node.js 22.14.0 | `frontend` | services |
 | `bololo_web_ssr` | Node.js 22.14.0 | `frontend` | services |
 | `bololo_ratings` | CPython 3.12 + Uvicorn 0.54.0 | `ratings-service` | services + ratings-data + messaging |
-| `bololo_mq` | Erlang/OTP 26 + RabbitMQ 3.13.7 | `rabbitmq` | messaging |
+| `bololo_mq` (replicated) | Erlang/OTP 26 + RabbitMQ 3.13.7, in each node | `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` (`«cluster»`) | messaging |
+| `bololo_mq_lb` | HAProxy 3.2.28 | `rabbitmq-lb` | messaging |
 | `bololo_lobby` | CPython 3.12 + Uvicorn 0.54.0 | `lobby-manager` | services + lobby-data + messaging |
 | `bololo_game` | Go 1.27.2 runtime | `game-logic` | services + game-data + messaging |
 | `bololo_bots` | Erlang/OTP 27.1.2 | `bot-service` | services |
@@ -333,7 +338,7 @@ All networks except `public` have `internal: true`: no Internet egress and no po
 | `docker-compose.yml` + `.env` + secrets (deployment spec) | Docker Engine | Docker host | — |
 | Web browser (external, context only) | — | Player device (external) | — |
 
-Every software element has exactly one target, and the allocation is static: no element migrates between nodes at runtime.
+Every software element has exactly one target except `bololo_mq`, which runs as one logical broker replicated in the three nodes of its cluster. The allocation is static: no element migrates between nodes at runtime. What moves inside the cluster is the leadership of each queue: if a node fails, a replica on another node becomes leader.
 
 ### 4.2 Communication paths
 
@@ -347,14 +352,16 @@ Each path joins two nodes that exchange data at runtime. Only the channel is giv
 | `frontend` | `ratings-service` | `«services network»` | 1 to 1 |
 | `bot-service` | `lobby-manager`, `game-logic`, `auth` | `«services network»` | 1 to 1 each |
 | `lobby-manager` | `game-logic` | `«services network»` | 1 to 1 |
-| `game-logic`, `lobby-manager`, `ratings-service` | `rabbitmq` | `«messaging network»` | 1 to 1 each |
+| `game-logic`, `lobby-manager`, `ratings-service` | `rabbitmq-lb` (as `rabbitmq`) | `«messaging network»` | 1 to 1 each |
+| `rabbitmq-lb` | `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` | `«messaging network»` | 1 to 3 (balanced, only healthy nodes) |
+| `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` | each other | `«messaging network»` (Erlang distribution :25672, epmd :4369) | full mesh |
 | `ratings-service` | `ratings-postgres` | `«ratings-data network»` | 1 to 1 |
 | `lobby-manager` | `postgres` | `«lobby-data network»` | 1 to 1 |
 | `game-logic` | `redis` | `«game-data network»` | 1 to 1 |
 | `auth` | `auth-postgres` | `«auth-data network»` | 1 to 1 |
 | `traefik` | Docker Engine | `«local socket»` (`/var/run/docker.sock`, bind mount read-only) | 1 to 1 |
 
-No other pair shares a network. For example, `frontend` and `bot-service` are only on `services`, so they cannot resolve any data store or `rabbitmq`, and `lobby-manager` cannot resolve `redis`.
+No other pair shares a network. For example, `frontend` and `bot-service` are only on `services`, so they cannot resolve any data store, `rabbitmq` or its nodes, and `lobby-manager` cannot resolve `redis`.
 
 The pairs come from the deployment configuration: the service URLs in each container's environment (`GAME_LOGIC_URL`, `RABBITMQ_URL`, `RATINGS_URL`, `AUTH_URL`, `LOBBY_URL`, database URLs), the Traefik routes, and the `upstream` of the reverse proxy.
 
@@ -375,8 +382,12 @@ Only `reverse-proxy` has a `ports:` section. Every other network has `internal: 
 | `game-logic` | 8081/tcp | — | services | |
 | `bot-service` | 8090/tcp | — | services | |
 | `ratings-service` | 8000/tcp | — | services | |
-| `rabbitmq` | 5672/tcp | — | messaging | |
-| `rabbitmq` | 15672/tcp | — | messaging | Management UI |
+| `rabbitmq-lb` (alias `rabbitmq`) | 5672/tcp | — | messaging | AMQP, balanced to the 3 nodes |
+| `rabbitmq-lb` | 15672/tcp | — | messaging | Management API of any node |
+| `rabbitmq-lb` | 8404/tcp | — | loopback only | Healthcheck and stats |
+| `rabbitmq-1..3` | 5672/tcp | — | messaging | AMQP; clients go through `rabbitmq-lb` |
+| `rabbitmq-1..3` | 15672/tcp | — | messaging | Management UI |
+| `rabbitmq-1..3` | 4369, 25672/tcp | — | messaging | epmd and Erlang distribution between nodes |
 | `auth-postgres` | 5432/tcp | — | auth-data | |
 | `postgres` | 5432/tcp | — | lobby-data | |
 | `ratings-postgres` | 5432/tcp | — | ratings-data | |
@@ -415,7 +426,8 @@ Arrows are `depends_on: condition: service_healthy` in `docker-compose.yml` (sta
 | `bot-service` | `wget --spider http://127.0.0.1:8090/healthz` |
 | PostgreSQL ×3 | `pg_isready` |
 | `redis` | `redis-cli ping` |
-| `rabbitmq` | `rabbitmqctl list_queues` must list `lobby.game-ended` and `ratings.game-finished` (healthy only after `topology.json` was imported) |
+| `rabbitmq-1..3` | `rabbitmqctl list_queues` must list `lobby.game-ended` and `ratings.game-finished` (healthy only when the node runs in the cluster and sees the imported topology; a node paused by `pause_minority` fails) |
+| `rabbitmq-lb` | `wget --spider http://127.0.0.1:8404/healthz` (503 when no AMQP node is up) |
 
 ## 7. Variability
 
@@ -424,7 +436,7 @@ Arrows are `depends_on: condition: service_healthy` in `docker-compose.yml` (sta
 - **Signing keys**: `scripts/gen-jwt-keys.sh` writes `secrets/jwt/` (`KEY_BITS`, default 2048).
 - **HSTS**: `HSTS_MAX_AGE` (300 s locally; 31536000 in production).
 - **Rate limiting**: `RATE_LIMIT=off` disables the per-IP limits (only for load tests from a single IP).
-- **Replicas**: `lobby-manager` and `game-logic` must run as one replica each (state in process memory). `frontend` is stateless and could be replicated.
+- **Replicas**: `lobby-manager` and `game-logic` must run as one replica each (state in process memory). `frontend` is stateless and could be replicated. The broker runs as a cluster of 3 nodes; a fourth or fifth node only needs another service with the same anchor and its name in `cluster.conf` and `haproxy.cfg` (5 nodes tolerate 2 failures).
 - **Resources**: no CPU or memory limits are set; they could be added per container with `deploy.resources`.
 
 ## 8. Rationale
@@ -435,6 +447,7 @@ Arrows are `depends_on: condition: service_healthy` in `docker-compose.yml` (sta
 - **Hardened edge container.** Read-only root filesystem, dropped capabilities and `no-new-privileges` on `reverse-proxy`.
 - **Keys as Docker secrets.** Each container receives only the keys it needs, mounted as files instead of environment variables.
 - **One storage container per data store**, each with its own named volume.
+- **Broker cluster (Prototype 4, Cluster Pattern).** The broker is the only stateful element shared by three services, so it is the one that is clustered instead of only load balanced: three symmetric RabbitMQ nodes, quorum queues and an HAProxy in front that keeps the clients' `RABBITMQ_URL`. Details and evidence in [`p4/cluster.md`](p4/cluster.md).
 - **Pinned versions.** Every pulled or base image uses an exact tag, except `python:3.12-slim` and `eclipse-temurin:21-jre-alpine`.
 
 ## 9. Findings
@@ -458,6 +471,7 @@ Found while reading the code; nothing was changed.
 | 2026-11-23 | `main` @ `53c479d`: new `reverse-proxy` container (Nginx 1.30.5) holds TLS and the host ports; new `edge` network; `traefik` moved behind it (no host ports, entryPoint :8000, no certificate); 4 Docker secrets for RS256 keys; `rabbitmq/topology.json` bind mount and queue-based healthcheck; new `depends_on` order; `cryptography` added to `bololo_lobby` |
 | 2026-11-23 | Back to `«deployed_in»` arrows without artifacts. Communication paths restored between the nodes that exchange data, labelled only with the channel (`«internet»`, `«edge network»`, `«internal network»`, `«local socket»`) and without protocols or arrowheads; multiplicity `*` to `1` on the Internet path. Section 4 lists the allocation and the communication paths |
 | 2026-11-24 | Scenario 3 (Network Segmentation): the shared `internal` network is replaced by `services` (`10.251.0.0/24`, Traefik `10.251.0.2`), `auth-data`, `lobby-data`, `ratings-data`, `game-data` and `messaging`. Networks per container, communication-path stereotypes, port table and rationale updated. Compose now declares 8 networks |
+| 2026-12-02 | Prototype 4, Cluster Pattern (`feature/p4-cluster`): `rabbitmq` replaced by `rabbitmq-lb` (HAProxy, alias `rabbitmq`) and the `«cluster»` `rabbitmq-1..3` with quorum queues; `bololo_mq_lb`; per-node volumes; secret `rabbitmq_erlang_cookie`; 16 containers, 7 volumes, 5 secrets |
 
 ## 11. Sources
 

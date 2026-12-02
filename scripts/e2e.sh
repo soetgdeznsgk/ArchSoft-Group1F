@@ -513,7 +513,7 @@ else
   check "el reintento no suma dos veces" ".*\"games\":1.*" "$(body_of "$(api GET "/ratings/players/$ACCOUNT_A")")"
   check "el historial guarda el cambio" ".*\"ratingBefore\":1000,\"ratingAfter\":1016.*" "$(body_of "$(api GET "/ratings/players/$ACCOUNT_A/history")")"
 fi
-queues=$(docker compose exec -T rabbitmq rabbitmqctl -q list_queues name durable messages 2>&1 | tr -d '\r' | tr '\t' ' ')
+queues=$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name durable messages 2>&1 | tr -d '\r' | tr '\t' ' ')
 check "cola de ratings durable y vacia" ".*ratings\.game-finished true 0.*" "$(tr '\n' ';' <<<"$queues")"
 check "sin mensajes muertos" ".*ratings\.game-finished\.dead true 0.*" "$(tr '\n' ';' <<<"$queues")"
 check "cola de resultados del lobby durable y vacia" ".*lobby\.game-ended true 0.*" "$(tr '\n' ';' <<<"$queues")"
@@ -532,11 +532,36 @@ check "lobby-manager no recibe la clave privada de sesiones" "game_private_key s
   "$(secrets_of lobby-manager)"
 check "game-logic solo recibe la clave publica de partidas" "game_public_key " \
   "$(secrets_of game-logic)"
-queues=$(docker compose exec -T rabbitmq rabbitmqctl -q list_queues name 2>/dev/null | tr -d '\r' | LC_ALL=C sort | tr '\n' ' ')
+queues=$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name 2>/dev/null | tr -d '\r' | LC_ALL=C sort | tr '\n' ' ')
 check "el broker declara las colas de sus consumidores" \
   "lobby.game-ended lobby.game-ended.dead name ratings.game-finished ratings.game-finished.dead |lobby.game-ended lobby.game-ended.dead ratings.game-finished ratings.game-finished.dead " \
   "$queues"
 
+section "Cluster Pattern: clúster de RabbitMQ (Prototipo 4, docs/p4/cluster.md)"
+running=$(docker compose exec -T rabbitmq-2 rabbitmqctl -q cluster_status 2>/dev/null | tr -d '\r' | sed -n '/^Running Nodes/,/^Versions/p' | grep -c '^rabbit@')
+check "los 3 nodos corren en un solo clúster" "3" "$running"
+check "sin particiones de red" "\(none\)" \
+  "$(docker compose exec -T rabbitmq-1 rabbitmqctl -q cluster_status 2>/dev/null | tr -d '\r' | sed -n '/^Network Partitions/,/^Listeners/p' | grep -v '^Network Partitions\|^Listeners\|^$' | tr -d '\n')"
+qinfo=$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type online 2>/dev/null | tr -d '\r')
+for q in lobby.game-ended lobby.game-ended.dead ratings.game-finished ratings.game-finished.dead; do
+  line=$(awk -v q="$q" '$1==q' <<<"$qinfo")
+  check "$q es quorum" "quorum" "$(awk '{print $2}' <<<"$line")"
+  check "$q tiene 3 réplicas en línea" "3" "$(grep -o 'rabbit@' <<<"$line" | wc -l | tr -d ' ')"
+done
+lb_up=$(docker compose exec -T rabbitmq-lb wget -qO- 'http://127.0.0.1:8404/stats;csv' 2>/dev/null |
+  awk -F, '$1=="rabbitmq_amqp" && $2 ~ /^rabbitmq-[123]$/ && $18=="UP"' | wc -l | tr -d ' ')
+check "el balanceador ve los 3 nodos UP" "3" "$lb_up"
+check "los clientes llegan al broker por el balanceador (alias rabbitmq)" "$(docker inspect -f '{{with index .NetworkSettings.Networks "bololo-integrado_messaging"}}{{.IPAddress}}{{end}}' "$(docker compose ps -q rabbitmq-lb)")" \
+  "$(docker compose exec -T lobby-manager getent hosts rabbitmq 2>/dev/null | awk '{print $1}' | tr -d '\r')"
+check "ningún contenedor del broker publica puertos" "" \
+  "$(docker compose ps --format '{{.Service}} {{.Ports}}' rabbitmq-lb rabbitmq-1 rabbitmq-2 rabbitmq-3 | grep -- '->')"
+check "el balanceador corre con disco de solo lectura" "true" \
+  "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$(docker compose ps -q rabbitmq-lb)")"
+check "la cookie de Erlang no va en variables de entorno" "0" \
+  "$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$(docker compose ps -q rabbitmq-1)" | grep -ci cookie)"
+check "los clientes no reciben la cookie de Erlang" "" \
+  "$(for svc in rabbitmq-lb lobby-manager game-logic ratings-service; do secrets_of "$svc"; done | grep -o rabbitmq_erlang_cookie)"
+check "los nodos reciben la cookie como secreto" "rabbitmq_erlang_cookie " "$(secrets_of rabbitmq-3)"
 section "Datos"
 check "redis exige contrasena" "NOAUTH.*" "$(docker compose exec -T redis sh -c 'unset REDISCLI_AUTH; redis-cli ping' 2>&1 | tr -d '\r')"
 check "redis AOF activo" "yes" "$(docker compose exec -T redis redis-cli config get appendonly | tail -1 | tr -d '\r')"

@@ -1,0 +1,245 @@
+]633;E;echo '$ BASE_URL=https://localhost:8443 HTTP_URL=http://localhost:8080 ./scripts/e2e.sh   # main @ 5abf04c, Podman rootless';bd2c0f34-749c-4eee-95ab-1a904bc7d916]633;C$ BASE_URL=https://localhost:8443 HTTP_URL=http://localhost:8080 ./scripts/e2e.sh   # main @ 5abf04c, Podman rootless
+
+
+== Requisitos
+  OK     docker instalado
+  OK     curl instalado
+  OK     openssl instalado
+  OK     .env existe
+  OK     servicio init (claves y certificado)
+  OK     certificado del proxy y CA local generados
+  OK     claves de los JWT generadas
+  OK     .env y .env.example tienen las mismas claves
+
+== Arranque
+  OK     docker compose up --wait
+  OK     auth healthy
+  OK     auth-postgres healthy
+  OK     bot-service healthy
+  OK     frontend healthy
+  OK     game-logic healthy
+  OK     lobby-manager healthy
+  OK     postgres healthy
+  OK     rabbitmq healthy
+  OK     ratings-postgres healthy
+  OK     ratings-service healthy
+  OK     redis healthy
+  OK     reverse-proxy healthy
+  OK     traefik healthy
+  OK     solo reverse-proxy publica puertos
+
+== Canal seguro (TLS, escenario 1)
+  FALLA  reverse-proxy publica el 443 (esperado .*:443, obtenido '0.0.0.0:8443')
+  FALLA  GET por http:// redirige a https (esperado 301|308, obtenido '404')
+  FALLA  la redirección conserva ruta y query (esperado https://localhost:8443/api/lobbies\?x=1, obtenido '')
+  FALLA  POST por http:// no llega al servicio (esperado 308, obtenido '404')
+  OK     POST por http:// no entrega token
+  OK     cabecera HSTS en https
+  OK     sin HSTS en http (el navegador la ignoraría)
+  OK     certificado válido para localhost (CA local)
+  OK     TLS 1.3 negociado
+  OK     HTTP/2 negociado por ALPN
+  OK     TLS 1.2 con ECDHE + AES-GCM aceptado
+  OK     TLS 1.0 rechazado
+  OK     TLS 1.1 rechazado
+  OK     suite sin ECDHE (AES128-SHA) rechazada
+  OK     suite CBC (ECDHE-ECDSA-AES128-SHA) rechazada
+  OK     reverse-proxy solo monta el certificado, no la CA
+
+== Reverse Proxy (escenario 2)
+  OK     ruta no publicada /internal/games: 404 del proxy
+  OK     ruta no publicada /dashboard/: 404 del proxy
+  OK     ruta no publicada /apiloquesea: 404 del proxy
+  OK     ruta no publicada /ws/otra: 404 del proxy
+  OK     ruta no publicada /metrics: 404 del proxy
+  OK     ruta no publicada /healthz: 404 del proxy
+  OK     /api/../internal no escapa de la lista
+  OK     /api/%2e%2e/internal no escapa de la lista
+  FALLA  /menu redirige a /menu/ (esperado 301 https://localhost:8443/menu/, obtenido '301 https://localhost/menu/')
+  OK     cuerpo de 100 KB rechazado en el borde
+  OK     Server sin version ni nombre del gateway
+  OK     Server de los servicios oculto (antes: uvicorn)
+  OK     nosniff en /menu/
+  OK     X-Frame-Options DENY en /menu/
+  OK     Referrer-Policy no-referrer en /menu/
+  OK     nosniff en /api/no-existe
+  OK     X-Frame-Options DENY en /api/no-existe
+  OK     Referrer-Policy no-referrer en /api/no-existe
+  OK     nosniff en /internal/games
+  OK     X-Frame-Options DENY en /internal/games
+  OK     Referrer-Policy no-referrer en /internal/games
+  OK     ninguna respuesta nombra a Traefik
+  FALLA  el lobby redirige a https (X-Forwarded-Proto del proxy) (esperado https://localhost:8443/api/lobbies, obtenido 'https://localhost/api/lobbies')
+  OK     traefik no publica puertos
+  OK     traefik no esta en la red public
+  OK     el proxy llega al gateway
+  OK     el proxy no ve los servicios
+  OK     el proxy no ve las bases de datos
+  OK     el proxy no monta el socket de Docker
+  OK     el proxy corre con disco de solo lectura
+  OK     el proxy no tiene las claves de los JWT
+
+== Network Segmentation (escenario 3)
+  OK     frontend no resuelve postgres
+  OK     frontend no resuelve redis
+  OK     frontend no resuelve rabbitmq
+  OK     lobby-manager no resuelve redis
+  OK     game-data contiene solo dos contenedores
+  OK     game-data contiene game-logic
+  OK     game-data contiene redis
+  OK     traefik conserva la IP fija en services
+  OK     la IP dinamica de frontend no ocupa la IP de Traefik
+  OK     FORWARDED_ALLOW_IPS del lobby solo confia en Traefik
+  OK     FORWARDED_ALLOW_IPS de ratings solo confia en Traefik
+  game-logic: servicio real
+
+== Presentacion
+  OK     GET / redirige
+  OK     Location relativa a /menu/
+  OK     GET /menu/
+  OK     el menu llega con datos renderizados en el servidor (SSR)
+  OK     el menu incluye la tabla del ranking
+  OK     GET /ingame/
+  OK     GET /chameleon/ (modo camaleon)
+  OK     GET /chameleon/chameleon.js
+  OK     GET /internal/games no enrutado
+  OK     p5.js servido con gzip
+
+== Lobby manager (REST y SSE)
+  OK     POST /auth/guest Ana
+  OK     POST /auth/guest Beto
+  OK     POST /auth/guest Caro
+  OK     POST /auth/guest Dani
+  OK     el Lobby ya no emite sesiones
+  OK     GET /api/session crea al jugador del invitado
+  OK     GET /api/lobbies sin sesion
+  OK     GET /api/lobbies con sesion
+  OK     POST /api/lobbies crea la sala
+  OK     POST /start con 1 jugador
+  OK     jugador 2 entra con el codigo
+  OK     jugador 3 entra con el codigo
+  OK     jugador 4 entra con el codigo
+  OK     quinto jugador rechazado (sala llena)
+  OK     SSE Content-Type
+  OK     SSE sin compresion
+  OK     SSE entrega el estado de la sala
+
+== API Gateway
+  OK     /ws/games/ llega a game-logic (sin token: 401)
+  OK     tokens ausentes en logs de reverse-proxy
+  OK     tokens ausentes en logs de traefik
+  OK     tokens ausentes en logs del lobby
+
+== Inicio de la partida (Lobby -> Game Logic)
+  OK     POST /start
+  OK     la partida tiene gameId
+  OK     Game Logic conoce la partida
+
+== Game logic (WebSocket)
+  OK     upgrade desde una pagina http:// rechazado
+  FALLA  upgrade con token valido (esperado 101, obtenido '403')
+  OK     token invalido rechazado
+  OK     token de sesion rechazado
+  OK     token de partida ausente en logs de reverse-proxy
+  OK     token de partida ausente en logs de traefik
+
+== Fin de la partida (Game Logic -> RabbitMQ -> Lobby)
+  OMITE  fin de la partida y resultado (simulacion no disponible (DEMO_MODE))
+
+== Modo camaleon (2 a 4 jugadores)
+  OK     POST /api/lobbies con mode CHAMELEON
+  OK     la sala informa su modo
+  OK     modo desconocido rechazado
+  OK     camaleon no inicia con 1 jugador
+  OK     segundo jugador entra con el codigo
+  OK     POST /start con 2 jugadores
+  OK     el acceso a la partida trae el modo
+  OK     Game Logic crea la partida camaleon
+  OK     Redis guarda el modo de la partida
+  FALLA  WebSocket camaleon por el gateway (esperado 101, obtenido '403')
+
+== Auth (Java, Spring Security y su propia base)
+  OK     POST /auth/register
+  OK     usuario repetido rechazado
+  OK     POST /auth/login
+  OK     login con contrasena incorrecta
+  OK     GET /auth/me con sesion de cuenta
+  OK     /auth/me identifica la cuenta
+  OK     GET /auth/me sin token
+  OK     GET /auth/me con sesion de invitado
+  OK     la sesion de cuenta sirve en el lobby
+  OK     bloqueo tras 5 intentos fallidos
+  OK     contrasena guardada con BCrypt
+
+== Resultado y ratings (Game Logic -> RabbitMQ -> Lobby -> RabbitMQ -> Ratings)
+  OK     GET /api/ratings/leaderboard
+  OK     modo desconocido en el ranking
+  OK     ruta desconocida en ratings
+  OK     partida entre dos cuentas iniciada
+  OK     Go publica game.ended en RabbitMQ
+  OK     el Lobby consume game.ended y registra el resultado
+  OK     la sala se cierra
+  OK     el ganador sube a 1016
+  OK     el perdedor baja a 984
+  OK     un game.ended repetido no registra otra vez
+  OK     el reintento no suma dos veces
+  OK     el historial guarda el cambio
+  OK     cola de ratings durable y vacia
+  OK     sin mensajes muertos
+  OK     cola de resultados del lobby durable y vacia
+  FALLA  sin resultados muertos en el lobby (esperado .*lobby\.game-ended\.dead true 0.*, obtenido 'name durable messages;ratings.game-finished.dead true 0;ratings.game-finished true 0;lobby.game-ended true 0;lobby.game-ended.dead true 2;')
+  OK     Go no conoce la URL del Lobby
+
+== Claves de los JWT y topologia del broker (decisiones 5 y 6)
+  OK     auth solo recibe las claves de sesion
+  OK     lobby-manager no recibe la clave privada de sesiones
+  OK     game-logic solo recibe la clave publica de partidas
+  OK     el broker declara las colas de sus consumidores
+
+== Datos
+  OK     redis exige contrasena
+  OK     redis AOF activo
+  OK     redis appendfsync
+  OK     postgres acepta la contrasena de .env
+  OK     postgres rechaza otra contrasena
+
+== Rate Limiting (escenario 5)
+WARNING: No output specified with docker-container driver. Build result will only remain in the build cache. To push result image into registry use --push or to load image into docker use --load
+  OK     RATE_LIMIT activo en el proxy
+Unable to find image 'bololo-bench:curl' locally
+docker: Error response from daemon: denied: requested access to the resource is denied
+
+Run 'docker run --help' for more information
+  FALLA  40 logins con usuarios distintos: todos 401 o 429 (esperado 40, obtenido '0')
+  FALLA  los primeros llegan a auth (401) (esperado [1-9][0-9]*, obtenido '0')
+  FALLA  a auth llegan a lo sumo 1 + burst (20) y lo que se recarga (esperado ([1-9]|1[0-9]|2[0-5]), obtenido '0')
+  FALLA  luego el proxy responde 429 (esperado [1-9][0-9]*, obtenido '0')
+Unable to find image 'bololo-bench:curl' locally
+docker: Error response from daemon: denied: requested access to the resource is denied
+
+Run 'docker run --help' for more information
+  FALLA  el 429 es del proxy (rate_limited, no too_many_attempts de auth) (esperado 429 1, obtenido ' 0')
+  FALLA  el 429 trae Retry-After (esperado 10, obtenido '')
+  FALLA  el 429 trae las cabeceras seguras (esperado 4, obtenido '0')
+  FALLA  el 429 no llega al gateway (upstream_status vacio) (esperado .*"upstream_status":"".*, obtenido '{"time":"2026-12-02T03:05:45+00:00","client":"10.89.2.3","method":"POST","path":"/auth/login","status":429,"bytes":111,"duration_s":0.005,"upstream_status":"429"}')
+Unable to find image 'bololo-bench:curl' locally
+docker: Error response from daemon: denied: requested access to the resource is denied
+
+Run 'docker run --help' for more information
+  FALLA  110 SSE desde una IP: todos 200 o 429 (esperado 110, obtenido '0')
+  FALLA  limit_conn corta los que pasan de 100 conexiones (esperado ([1-9]|1[0-5]), obtenido '0')
+Unable to find image 'bololo-bench:curl' locally
+docker: Error response from daemon: denied: requested access to the resource is denied
+
+Run 'docker run --help' for more information
+  FALLA  inundacion de /api/ (300 en paralelo): el proxy responde 429 (esperado [1-9][0-9]*, obtenido '0')
+  OK     con el atacante frenado, el host recibe 200 en la API
+  OK     con el atacante frenado, el host crea una sesion
+Unable to find image 'bololo-bench:curl' locally
+docker: Error response from daemon: denied: requested access to the resource is denied
+
+Run 'docker run --help' for more information
+  FALLA  las paginas no tienen limite: el atacante carga /menu/ (esperado 200, obtenido '')
+
+== Resumen
+  162 OK, 21 fallas, 1 omitidas

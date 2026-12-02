@@ -1,0 +1,60 @@
+# [03:35:15] Ningún contenedor del broker publica puertos en el host
+$ docker compose ps --format '{{.Service}}\t{{.Ports}}' rabbitmq-lb rabbitmq-1 rabbitmq-2 rabbitmq-3
+rabbitmq-1	4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+rabbitmq-2	4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+rabbitmq-3	4369/tcp, 5671-5672/tcp, 15671-15672/tcp, 15691-15692/tcp, 25672/tcp
+rabbitmq-lb	
+
+# [03:35:15] Las redes del broker siguen siendo solo messaging (internal: true)
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker compose ps -q rabbitmq-lb)
+bololo-integrado_messaging 
+
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker compose ps -q rabbitmq-1)
+bololo-integrado_messaging 
+
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker compose ps -q rabbitmq-2)
+bololo-integrado_messaging 
+
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker compose ps -q rabbitmq-3)
+bololo-integrado_messaging 
+
+# [03:35:15] frontend (red services) no resuelve los nodos ni el balanceador (escenario 3)
+$ docker compose exec -T frontend node -e 'for (const h of ["rabbitmq","rabbitmq-1","rabbitmq-2","rabbitmq-3"]) require("dns").lookup(h, e => console.log(h, e ? "bloqueado" : "alcanzable"))'
+rabbitmq bloqueado
+rabbitmq-1 bloqueado
+rabbitmq-2 bloqueado
+rabbitmq-3 bloqueado
+
+# [03:35:16] El broker no está en el gateway: ninguna ruta pública lleva a él (escenario 2)
+$ curl -s --cacert api-gateway/ca/bololo-dev-ca.crt -o /dev/null -w '%{http_code}\n' https://localhost:8443/api/rabbitmq/ ; curl -s --cacert api-gateway/ca/bololo-dev-ca.crt -o /dev/null -w '%{http_code}\n' https://localhost:8443/stats
+404
+404
+
+# [03:35:16] La cookie de Erlang llega como secreto, no como variable de entorno
+$ docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $(docker compose ps -q rabbitmq-1) | grep -ci cookie
+0
+
+$ docker compose exec -T rabbitmq-1 stat -c '%n %U %a' /run/secrets/rabbitmq_erlang_cookie /var/lib/rabbitmq/.erlang.cookie
+/run/secrets/rabbitmq_erlang_cookie root 600
+/var/lib/rabbitmq/.erlang.cookie rabbitmq 400
+
+# [03:35:16] Solo los nodos montan la cookie; los clientes no la reciben
+$ docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' $(docker compose ps -q rabbitmq-lb) | tr ' ' '\n' | grep -c erlang_cookie
+0
+
+$ docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' $(docker compose ps -q lobby-manager) | tr ' ' '\n' | grep -c erlang_cookie
+0
+
+$ docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' $(docker compose ps -q game-logic) | tr ' ' '\n' | grep -c erlang_cookie
+0
+
+$ docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' $(docker compose ps -q ratings-service) | tr ' ' '\n' | grep -c erlang_cookie
+0
+
+# [03:35:17] El balanceador corre endurecido como el proxy: disco de solo lectura y sin capacidades
+$ docker inspect -f 'read_only={{.HostConfig.ReadonlyRootfs}} cap_drop={{.HostConfig.CapDrop}} security_opt={{.HostConfig.SecurityOpt}}' $(docker compose ps -q rabbitmq-lb)
+read_only=true cap_drop=[CHOWN DAC_OVERRIDE FOWNER FSETID KILL NET_BIND_SERVICE SETFCAP SETGID SETPCAP SETUID SYS_CHROOT] security_opt=[no-new-privileges label=disable]
+
+$ docker compose exec -T rabbitmq-lb id
+uid=99(haproxy) gid=99(haproxy) groups=99(haproxy)
+

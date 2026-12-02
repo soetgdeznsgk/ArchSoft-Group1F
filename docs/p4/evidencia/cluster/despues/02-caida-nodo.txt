@@ -1,0 +1,83 @@
+# [04:42:19] Sonda: 75 s a 20 mensajes/s en la cola cluster.probe.1796186539 (quorum), por RABBITMQ_URL
+$ docker compose exec -T lobby-manager python - --seconds 75 --queue cluster.probe.1796186539 --queue-type quorum --purge < scripts/p4-cluster-probe.py &
+
+# [04:42:24] Líder de cada cola y nodo de cada conexión (la cola de prueba nace con líder en el nodo del publicador)
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name leader online
+name	leader	online
+cluster.probe.1796186539	rabbit@rabbitmq-1	[rabbit@rabbitmq-1, rabbit@rabbitmq-3, rabbit@rabbitmq-2]
+ratings.game-finished	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.game-ended	rabbit@rabbitmq-2	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]
+
+$ connections_by_node  # GET http://rabbitmq:15672/api/connections, ver scripts/p4-cluster-evidence.sh
+rabbit@rabbitmq-1 p4-probe-publisher
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 p4-probe-consumer
+
+# [04:42:28] Peor caso: rabbitmq-1 tiene el líder de cluster.probe.1796186539 y la conexión del publicador. Ese es el nodo que cae
+
+# [04:42:38] t=15s · caída abrupta de rabbitmq-1 (SIGKILL, sin apagado ordenado)
+$ docker compose kill -s SIGKILL rabbitmq-1
+ Container bololo-integrado-rabbitmq-1-1 Killing 
+ Container bololo-integrado-rabbitmq-1-1 Killed 
+
+# [04:42:45] t=21s · estado con rabbitmq-1 caído
+$ docker compose ps -a --format '{{.Service}}\t{{.Status}}' rabbitmq-1 rabbitmq-2 rabbitmq-3
+rabbitmq-1	Exited (137) 6 seconds ago
+rabbitmq-2	Up 7 minutes
+rabbitmq-3	Up 19 minutes
+
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 MAINT (resolution) (conexiones activas: 0)
+  rabbitmq-2 UP (conexiones activas: 2)
+  rabbitmq-3 UP (conexiones activas: 3)
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name leader online
+name	leader	online
+ratings.game-finished	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+lobby.game-ended	rabbit@rabbitmq-2	[rabbit@rabbitmq-3, rabbit@rabbitmq-2]
+cluster.probe.1796186539	rabbit@rabbitmq-3	[rabbit@rabbitmq-3, rabbit@rabbitmq-2]
+
+$ connections_by_node
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 p4-probe-consumer
+rabbit@rabbitmq-3 p4-probe-publisher
+
+# [04:43:13] t=45s · rabbitmq-1 vuelve
+$ docker start $(docker compose ps -aq rabbitmq-1)
+574fbc186c2b25eb80e5d8ee7096c42fc3682960e8dbd159844873b361ebdd29
+
+# [04:43:36] Resultado de la sonda (tiempos en segundos desde el inicio; hueco = más de 1 s sin confirmaciones o sin entregas)
+{
+  "segundos": 75.0,
+  "confirmados": 1412,
+  "recibidos": 1412,
+  "perdidos": 0,
+  "perdidos_ejemplo": [],
+  "duplicados": 0,
+  "conexiones_publicador": 2,
+  "conexiones_consumidor": 1,
+  "errores_publicador": 2,
+  "errores_consumidor": 0,
+  "maximo_sin_confirmacion_s": 4.143,
+  "maximo_sin_entrega_s": 4.143,
+  "huecos_publicacion": [
+    {
+      "desde_s": 17.91,
+      "duracion_s": 4.14
+    }
+  ],
+  "huecos_entrega": [
+    {
+      "desde_s": 17.91,
+      "duracion_s": 4.14
+    }
+  ]
+}
+
+# [04:43:36] Logs de los consumidores del sistema durante la caída
+$ docker compose logs --since 3m --no-log-prefix lobby-manager ratings-service 2>&1 | grep -E 'RabbitMQ' | tail -8
+
