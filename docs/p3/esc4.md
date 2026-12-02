@@ -68,7 +68,7 @@ Riesgo antes del cambio: T1, T2 y T6 ya estaban mitigados en el clásico por dis
 |---|---|
 | **Fuente** | Jugador legítimo y malintencionado, con sesión válida y un cliente modificado |
 | **Estímulo** | Intenta ver las cartas de otro jugador, enviar una acción con el identificador de otro, o conectarse con un token que no corresponde a esa partida o jugador |
-| **Artefacto** | Servicio `game-logic`: el WebSocket (`internal/server/websocket.go`, conector C3 de la vista C&C) y el motor de cada modo (`internal/game`, `internal/chameleon`) |
+| **Artefacto** | Servicio `game-logic`: el WebSocket (`internal/server/websocket.go`, conectores C3 y C8 de la vista C&C) y el motor de cada modo (`internal/game`, `internal/chameleon`) |
 | **Entorno** | Partida en curso, operación normal |
 | **Respuesta** | El servidor envía a cada conexión solo su propia vista (su mano; de los demás, solo el conteo). Fija el jugador de cada acción con la identidad del token y descarta el `player` del mensaje. Rechaza en el handshake los tokens de otra partida, expirados o de alguien fuera del roster |
 | **Medida** | 0 cartas ajenas en el mensaje `view` del modo clásico; 100 % de las acciones suplantadas se ejecutan como el dueño del token (clásico y camaleón); 100 % de los handshakes con token de otra partida, de sesión o inválido reciben `401`, y los de jugador fuera del roster `403`. Pruebas Go: todas PASS |
@@ -172,7 +172,7 @@ sequenceDiagram
 
 ### 6.2 Cambios para las vistas
 
-**Vista C&C.** No cambia la estructura: no hay componentes ni conectores nuevos. El escenario documenta una garantía del componente `bololo_game` sobre el conector **C3** (`WebSocket`), ya existente. Conviene anotar en la descripción de C3 que la identidad del actor se toma del token y que la vista es por jugador.
+**Vista C&C.** No cambia la estructura: no hay componentes ni conectores nuevos. El escenario documenta una garantía del componente `bololo_game` sobre el WebSocket de la partida, que llega por **C3** (navegador → proxy) y **C8** (gateway → `bololo_game`). Conviene anotar en la descripción de C8 que la identidad del actor se toma del token y que la vista es por jugador.
 
 **Vista de despliegue.** No cambia: no hay contenedores, redes ni puertos nuevos.
 

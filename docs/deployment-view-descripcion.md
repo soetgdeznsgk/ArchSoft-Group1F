@@ -25,7 +25,7 @@ En Bass, Clements y Kazman la estructura de despliegue es una **estructura de as
 
 No responde **cómo interactúan** los componentes. Protocolos, mensajes y direcciones son conectores y pertenecen a la vista de componentes y conectores (C&C). Por eso esta vista toma los elementos de software de la vista C&C, los ubica en el entorno y une los nodos solo con caminos de comunicación que indican el canal.
 
-En BOLOLó el entorno es un único host con Docker Engine y Docker Compose v2. Ahí corren 13 contenedores conectados a 3 redes Docker, con 5 volúmenes y 4 secretos. El dispositivo del jugador queda fuera del sistema.
+En BOLOLó el entorno es un único host con Docker Engine y Docker Compose v2. Ahí corren 13 contenedores conectados a 8 redes Docker (segmentadas en el escenario 3), con 5 volúmenes y 4 secretos. El dispositivo del jugador queda fuera del sistema.
 
 ## 2. Elementos arquitectónicos
 
@@ -63,11 +63,15 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 | PC, portátil o teléfono del jugador | «device», externo | Ejecutar el navegador del jugador | Fuera del sistema, en Internet o la LAN | Conexión TCP/IP hacia los puertos 80 y 443 del host |
 | Host Docker | «device» | Alojar todos los contenedores, redes, volúmenes y secretos | La máquina física. Solo los puertos 80 y 443 son visibles desde fuera | Puertos 80 y 443 |
 | `reverse-proxy` | «container» | Alojar `bololo_reverse_proxy` y el certificado | Redes `public` y `edge`. Sistema de archivos de solo lectura y capacidades mínimas | Puertos de host 80 y 443 |
-| `traefik` | «container» | Alojar `bololo_gat` | Redes `edge` e `internal`. Sin puertos en el host | 8000/tcp en la red interna; socket de Docker |
-| `frontend` | «container» | Alojar `bololo_web_ssr` y los archivos de los dos frontends | Red `internal` | 3000/tcp |
-| `auth`, `lobby-manager`, `game-logic`, `bot-service`, `ratings-service` | «container» | Alojar cada uno un servicio de lógica | Red `internal`; usuario sin privilegios | 8080, 8000, 8081, 8090 y 8000/tcp |
-| `rabbitmq` | «container» | Alojar el broker | Red `internal`; volumen propio | 5672/tcp (15672 sin ruta) |
-| `auth-postgres`, `postgres`, `ratings-postgres`, `redis` | «container» | Alojar cada uno un almacén de datos | Red `internal`; volumen propio | 5432/tcp (×3), 6379/tcp |
+| `traefik` | «container» | Alojar `bololo_gat` | Redes `edge` (10.250.0.3) y `services` (10.251.0.2). Sin puertos en el host | 8000/tcp; socket de Docker |
+| `frontend` | «container» | Alojar `bololo_web_ssr` y los archivos de los dos frontends | Red `services` | 3000/tcp |
+| `auth` | «container» | Alojar `bololo_auth` | Redes `services` y `auth-data`; usuario sin privilegios | 8080/tcp |
+| `lobby-manager` | «container» | Alojar `bololo_lobby` | Redes `services`, `lobby-data` y `messaging`; usuario sin privilegios | 8000/tcp |
+| `game-logic` | «container» | Alojar `bololo_game` | Redes `services`, `game-data` y `messaging`; usuario sin privilegios | 8081/tcp |
+| `bot-service` | «container» | Alojar `bololo_bots` | Red `services`; usuario sin privilegios | 8090/tcp |
+| `ratings-service` | «container» | Alojar `bololo_ratings` | Redes `services`, `ratings-data` y `messaging`; usuario sin privilegios | 8000/tcp |
+| `rabbitmq` | «container» | Alojar el broker | Red `messaging`; volumen propio | 5672/tcp (15672 sin ruta) |
+| `auth-postgres`, `postgres`, `ratings-postgres`, `redis` | «container» | Alojar cada uno un almacén de datos | Solo la red de datos de su dueño (`auth-data`, `lobby-data`, `ratings-data`, `game-data`); volumen propio | 5432/tcp (×3), 6379/tcp |
 
 **Entornos de ejecución.** Son el software de base que, dentro de cada nodo, ejecuta el elemento asignado.
 
@@ -91,7 +95,12 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 | Internet / LAN | Canal físico | Llevar el tráfico del jugador hasta el host | Externo, no confiable |
 | `public` | Red Docker (bridge) | Recibir el tráfico de los puertos 80 y 443 | Solo `reverse-proxy` |
 | `edge` | Red Docker, `internal: true` | Unir el proxy con el gateway | Solo `reverse-proxy` (10.250.0.2) y `traefik` (10.250.0.3). Sin salida a Internet |
-| `internal` | Red Docker, `internal: true` | Unir el gateway, los servicios y los datos | Sin salida a Internet y sin puertos mapeables al host |
+| `services` | Red Docker, `internal: true`, subred 10.251.0.0/24 | Unir el gateway con los servicios y los servicios entre sí | `traefik` (10.251.0.2), `frontend`, `auth`, `lobby-manager`, `game-logic`, `bot-service`, `ratings-service`. Sin datos ni broker |
+| `auth-data` | Red Docker, `internal: true` | Unir `auth` con su base | Solo `auth` y `auth-postgres` |
+| `lobby-data` | Red Docker, `internal: true` | Unir `lobby-manager` con su base | Solo `lobby-manager` y `postgres` |
+| `ratings-data` | Red Docker, `internal: true` | Unir `ratings-service` con su base | Solo `ratings-service` y `ratings-postgres` |
+| `game-data` | Red Docker, `internal: true` | Unir `game-logic` con Redis | Solo `game-logic` y `redis` |
+| `messaging` | Red Docker, `internal: true` | Unir el broker con sus clientes | Solo `lobby-manager`, `game-logic`, `ratings-service` y `rabbitmq` |
 | 5 volúmenes con nombre | Almacenamiento | Persistir datos de PostgreSQL, Redis y RabbitMQ | Disco del host; sobreviven al reinicio de los contenedores |
 | 4 secretos Docker | Almacenamiento | Entregar las llaves RS256 solo a `auth`, `lobby-manager` y `game-logic` | Archivos en `/run/secrets` de cada contenedor |
 
@@ -136,13 +145,18 @@ Propiedades de la asignación:
 |---|---|---|---|
 | Dispositivo del jugador | `reverse-proxy` | `«internet»` | `*` a `1` |
 | `reverse-proxy` | `traefik` | `«edge network»` | 1 a 1 |
-| `traefik` | `frontend`, `auth`, `lobby-manager`, `game-logic`, `bot-service`, `ratings-service` | `«internal network»` | 1 a 1 cada uno |
-| `frontend` | `ratings-service` | `«internal network»` | 1 a 1 |
-| `bot-service` | `auth`, `lobby-manager`, `game-logic` | `«internal network»` | 1 a 1 cada uno |
-| `lobby-manager` | `game-logic` | `«internal network»` | 1 a 1 |
-| `game-logic`, `lobby-manager`, `ratings-service` | `rabbitmq` | `«internal network»` | 1 a 1 cada uno |
-| Cada servicio | Su contenedor de datos | `«internal network»` | 1 a 1 |
+| `traefik` | `frontend`, `auth`, `lobby-manager`, `game-logic`, `bot-service`, `ratings-service` | `«services network»` | 1 a 1 cada uno |
+| `frontend` | `ratings-service` | `«services network»` | 1 a 1 |
+| `bot-service` | `auth`, `lobby-manager`, `game-logic` | `«services network»` | 1 a 1 cada uno |
+| `lobby-manager` | `game-logic` | `«services network»` | 1 a 1 |
+| `game-logic`, `lobby-manager`, `ratings-service` | `rabbitmq` | `«messaging network»` | 1 a 1 cada uno |
+| `auth` | `auth-postgres` | `«auth-data network»` | 1 a 1 |
+| `lobby-manager` | `postgres` | `«lobby-data network»` | 1 a 1 |
+| `ratings-service` | `ratings-postgres` | `«ratings-data network»` | 1 a 1 |
+| `game-logic` | `redis` | `«game-data network»` | 1 a 1 |
 | `traefik` | Docker Engine | `«local socket»` | 1 a 1 |
+
+Ningún otro par comparte red. `frontend` y `bot-service` solo están en `services`, así que no resuelven ninguna base de datos ni `rabbitmq`; `lobby-manager` no resuelve `redis`.
 
 ## 4. Patrones arquitectónicos
 
@@ -173,16 +187,16 @@ Un patrón arquitectónico estructural es una colección con nombre de decisione
 | Problema | Evitar que un servicio dependa del esquema o la disponibilidad de los datos de otro |
 | Solución en BOLOLó | Cada almacén tiene su propio contenedor de base de datos y su propio volumen: `auth-postgres` para `bololo_auth`, `postgres` para `bololo_lobby`, `ratings-postgres` para `bololo_ratings` y `redis` para `bololo_game`. Cada uno usa credenciales propias |
 | Elementos | 4 contenedores de datos, 4 volúmenes |
-| Consecuencias | Un fallo o una migración en una base no afecta a las otras. La separación la imponen las credenciales, no la red: los cuatro contenedores están en la red `internal` junto con todos los servicios |
+| Consecuencias | Un fallo o una migración en una base no afecta a las otras. Desde el escenario 3 la separación la imponen las credenciales y también la red: cada base está en una red que solo comparte con su servicio dueño |
 
 ### 4.4 Segmentación de red por zonas de confianza
 
 | | |
 |---|---|
 | Problema | Exponer el sistema a Internet sin exponer los servicios internos ni el componente que tiene acceso al socket de Docker |
-| Solución en BOLOLó | Tres redes Docker en cadena. `public` solo tiene a `reverse-proxy`, que es el único contenedor con puertos en el host. `edge` (`internal: true`, IP fijas) une `reverse-proxy` con `traefik`. `internal` (`internal: true`) une `traefik` con los servicios y los datos. Traefik solo acepta cabeceras reenviadas desde 10.250.0.2 |
-| Elementos | Redes `public`, `edge` e `internal`; `reverse-proxy` y `traefik` en los bordes entre zonas |
-| Consecuencias | Un atacante en Internet solo alcanza Nginx, que no tiene el socket de Docker. Ningún contenedor de `edge` o `internal` puede salir a Internet ni publicarse por error |
+| Solución en BOLOLó | Redes en cadena en el borde y redes por necesidad de comunicación adentro. `public` solo tiene a `reverse-proxy`, el único contenedor con puertos en el host. `edge` (IP fijas) une `reverse-proxy` con `traefik`. `services` (subred 10.251.0.0/24) une `traefik` con los servicios y los servicios entre sí. Cada almacén tiene una red propia compartida solo con su dueño (`auth-data`, `lobby-data`, `ratings-data`, `game-data`), y `messaging` une `rabbitmq` con sus tres clientes. Todas salvo `public` son `internal: true`. Traefik solo acepta cabeceras reenviadas desde 10.250.0.2, y Lobby y Ratings solo desde 10.251.0.2 |
+| Elementos | Redes `public`, `edge`, `services`, `auth-data`, `lobby-data`, `ratings-data`, `game-data` y `messaging`; `reverse-proxy` y `traefik` en los bordes entre zonas; cada servicio con estado en el borde entre `services` y sus redes de datos |
+| Consecuencias | Un atacante en Internet solo alcanza Nginx, que no tiene el socket de Docker. Ningún contenedor interno puede salir a Internet ni publicarse por error. Un servicio comprometido solo resuelve los almacenes y el broker que necesita. Riesgo residual: `services` sigue siendo compartida, así que un servicio comprometido aún alcanza a los demás servicios; el tráfico interno no va cifrado |
 
 ### 4.5 Punto único de entrada en el borde (*Reverse Proxy* + *API Gateway*)
 
@@ -210,6 +224,7 @@ No son patrones estructurales, pero la vista de despliegue muestra dónde quedan
 |---|---|---|
 | Secure Channel (TLS + HSTS) | Escenario 1 | En el nodo `reverse-proxy`, puerto 443 |
 | Reverse Proxy | Escenario 2 | `reverse-proxy` delante de `traefik`, en las redes `public` y `edge` |
+| Network Segmentation | Escenario 3 | Redes `services`, `*-data` y `messaging`; cada contenedor solo en las redes que necesita |
 | Rate Limiting | Escenario 5 | En el nodo `reverse-proxy`, límites por IP |
 
 ### 4.8 Limitaciones del despliegue actual
