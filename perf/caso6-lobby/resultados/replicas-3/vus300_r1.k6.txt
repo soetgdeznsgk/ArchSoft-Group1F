@@ -1,0 +1,67 @@
+
+
+  █ THRESHOLDS 
+
+    errores_4xx{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_5xx{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_cuerpo{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_sin_respuesta{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    http_req_duration{fase:sostenida}
+    ✓ 'max>=0' max=4.27s
+
+    http_req_failed{fase:sostenida}
+    ✓ 'rate>=0' rate=0.00%
+
+    http_reqs{fase:sostenida}
+    ✓ 'count>=0' count=16548
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 19638   249.694597/s
+    checks_succeeded...: 100.00% 19638 out of 19638
+    checks_failed......: 0.00%   0 out of 19638
+
+    ✓ status 201
+    ✓ status 200
+    ✓ status 204
+
+    CUSTOM
+    errores_4xx....................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_5xx....................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_cuerpo.................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_sin_respuesta..........: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=847.05ms min=3.63ms  med=765.24ms max=4.27s  p(90)=1.5s  p(95)=1.84s p(99)=2.43s
+      { expected_response:true }...: avg=847.05ms min=3.63ms  med=765.24ms max=4.27s  p(90)=1.5s  p(95)=1.84s p(99)=2.43s
+      { fase:sostenida }...........: avg=893.69ms min=23.21ms med=797.53ms max=4.27s  p(90)=1.53s p(95)=1.88s p(99)=2.45s
+    http_req_failed................: 0.00%  0 out of 20838
+      { fase:sostenida }...........: 0.00%  0 out of 16548
+    http_reqs......................: 20838  264.952439/s
+      { fase:sostenida }...........: 16548  210.405652/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.4s     min=1.51s   med=6.27s    max=12.72s p(90)=8.21s p(95)=8.96s p(99)=10.5s
+    iterations.....................: 3273   41.615766/s
+    vus............................: 118    min=16         max=300
+    vus_max........................: 300    min=300        max=300
+
+    NETWORK
+    data_received..................: 31 MB  400 kB/s
+    data_sent......................: 2.1 MB 27 kB/s
+
+
+

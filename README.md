@@ -13,17 +13,18 @@ flowchart TB
   RP -- "HTTP, WebSocket (lista de rutas)" --> G[api-gateway<br/>Traefik]
   G -- "HTML con SSR" --> P[presentation-ssr<br/>Node.js]
   P -- "ranking (REST interno)" --> RS
-  G -- "REST, SSE" --> L[lobby-manager<br/>FastAPI]
+  G -- "REST, SSE" --> LB[lobby-lb<br/>HAProxy]
+  LB -- "reparte (leastconn)" --> L[lobby-manager ×N<br/>FastAPI]
   G -- "registro / login" --> A[auth-service<br/>Java / Spring Boot]
   G -- WebSocket --> GL[game-logic<br/>Go]
   G -- "REST /api/bots/" --> B[bot-service<br/>Elixir / OTP]
   G -- "REST /api/ratings/" --> RS[ratings-service<br/>FastAPI]
-  B -- "REST, SSE" --> L
+  B -- "REST, SSE" --> LB
   B -- WebSocket --> GL
   B -- "REST: sesión de bot" --> A
   L -- "REST interno: crear partida" --> GL
   GL -- "publica game.ended" --> MQ{{RabbitMQ}}
-  L -- "consume game.ended, publica game.finished" --> MQ
+  L -- "consume game.ended, publica game.finished;<br/>eventos de sala entre réplicas (fanout lobby.sse)" --> MQ
   RS -- "consume game.finished" --> MQ
   L --> PG[(PostgreSQL)]
   RS --> RPG[(PostgreSQL)]
@@ -67,7 +68,7 @@ Convenciones:
 | [`presentation/`](presentation) | Assets y clientes web (p5.js) | Reutilizados por `presentation-ssr` |
 | [`auth-service/`](auth-service) | Emite todas las sesiones (invitados y cuentas, RS256), registro/login, Spring Security, BCrypt y bloqueo por intentos | Ver [auth-service/README.md](auth-service/README.md) |
 | [`game-logic/`](game-logic) | Motor, API interna, WebSocket y persistencia Redis | Ver [game-logic/README.md](game-logic/README.md) |
-| [`lobby-manager/`](lobby-manager) | Verifica las sesiones de Auth, jugadores, salas y tokens de partida | Ver [lobby-manager/README.md](lobby-manager/README.md) |
+| [`lobby-manager/`](lobby-manager) | Verifica las sesiones de Auth, jugadores, salas y tokens de partida. Corre en 3 réplicas detrás de `lobby-lb` (HAProxy, [P4 Load Balancer](docs/p4/load-balancer.md)) | Ver [lobby-manager/README.md](lobby-manager/README.md) |
 | [`bot-service/`](bot-service) | Llenar sala con bots que juegan la partida completa | Ver [bot-service/README.md](bot-service/README.md) y [docs/bot-service.md](docs/bot-service.md) |
 | [`ratings-service/`](ratings-service) | Ranking Elo por modo, alimentado por RabbitMQ | Ver [ratings-service/README.md](ratings-service/README.md) y [docs/ratings-service.md](docs/ratings-service.md) |
 | [`reverse-proxy/`](reverse-proxy) | Nginx: único punto de entrada; TLS 1.2/1.3 con HSTS en :443, :80 solo redirige ([escenario 1](docs/p3/esc1.md)); solo deja pasar las rutas públicas ([escenario 2](docs/p3/esc2.md)) | Ver su README |

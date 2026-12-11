@@ -20,10 +20,6 @@ def lobby_not_found(by_code: bool = False) -> ApiError:
     return ApiError(404, "lobby_not_found", message)
 
 
-def lobby_limit_reached(limit: int) -> ApiError:
-    return ApiError(409, "lobby_limit_reached", f"Ya hay {limit} salas activas. Únete a una o inténtalo más tarde.")
-
-
 def lobby_full() -> ApiError:
     return ApiError(409, "lobby_full", "La sala está llena.")
 

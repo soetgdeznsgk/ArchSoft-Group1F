@@ -142,9 +142,46 @@ services:
       retries: 5
       start_period: 30s
 
+  # Load Balancer + escalamiento horizontal (Prototipo 4, docs/p4/load-balancer.md y
+  # docs/p4/escalamiento-horizontal.md): bololo_lobby corre en N réplicas sin estado propio
+  # detrás de lobby-lb. Los eventos SSE viajan entre réplicas por el fanout lobby.sse y la
+  # presencia vive en PostgreSQL. Escalar en caliente: docker compose up -d --scale lobby-manager=N
+  lobby-lb:
+    image: haproxy:3.2.28-alpine
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./lobby-manager/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      services:
+        # IP fija: las réplicas solo confían en las cabeceras X-Forwarded-* que llegan de aquí.
+        ipv4_address: 10.251.0.3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.lobby.rule=PathPrefix(`/api/`)"
+      - "traefik.http.routers.lobby.entrypoints=web"
+      - "traefik.http.services.lobby.loadbalancer.server.port=8000"
+    depends_on:
+      lobby-manager:
+        condition: service_healthy
+    healthcheck:
+      # 503 si no queda ninguna réplica sana (monitor fail en haproxy.cfg).
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8404/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+      start_interval: 2s
+
   lobby-manager:
     build: ./lobby-manager
     restart: unless-stopped
+    deploy:
+      replicas: ${LOBBY_REPLICAS:-3}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER en .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
@@ -154,9 +191,11 @@ services:
       SERVICE_SECRET: ${SERVICE_SECRET:?Falta SERVICE_SECRET en .env}
       GAME_LOGIC_URL: http://game-logic:8081
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?Falta RABBITMQ_USER en .env}:${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}@rabbitmq:5672/
-      # Uvicorn acepta X-Forwarded-Proto de Traefik (que lo reescribe en cada petición
-      # externa). Sin esto cree que la petición llegó por http y redirige a http://.
-      FORWARDED_ALLOW_IPS: 10.251.0.2
+      # Uvicorn acepta X-Forwarded-Proto solo de lobby-lb, que reenvía el que reescribe Traefik.
+      # Sin esto cree que la petición llegó por http y redirige a http://.
+      FORWARDED_ALLOW_IPS: 10.251.0.3
+      # N réplicas × 5 conexiones: con 10 réplicas se queda en la mitad del max_connections de PostgreSQL.
+      DB_POOL_MAX: 5
     secrets:
       - session_public_key
       - game_private_key
@@ -164,11 +203,6 @@ services:
       - services
       - lobby-data
       - messaging
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.lobby.rule=PathPrefix(`/api/`)"
-      - "traefik.http.routers.lobby.entrypoints=web"
-      - "traefik.http.services.lobby.loadbalancer.server.port=8000"
     depends_on:
       init:
         condition: service_completed_successfully
@@ -247,7 +281,7 @@ services:
     build: ./bot-service
     restart: unless-stopped
     environment:
-      LOBBY_URL: http://lobby-manager:8000
+      LOBBY_URL: http://lobby-lb:8000
       AUTH_URL: http://auth:8080
       GAME_LOGIC_URL: http://game-logic:8081
       BOT_THINK_MIN_MS: ${BOT_THINK_MIN_MS:-900}
@@ -258,7 +292,7 @@ services:
       - services
     labels:
       - "traefik.enable=true"
-      # Más específica que /api/ (lobby-manager): la prioridad la hace ganar.
+      # Más específica que /api/ (lobby-lb): la prioridad la hace ganar.
       - "traefik.http.routers.bots.rule=PathPrefix(`/api/bots/`)"
       - "traefik.http.routers.bots.entrypoints=web"
       - "traefik.http.routers.bots.priority=30"
@@ -266,7 +300,7 @@ services:
     depends_on:
       auth:
         condition: service_healthy
-      lobby-manager:
+      lobby-lb:
         condition: service_healthy
       game-logic:
         condition: service_healthy

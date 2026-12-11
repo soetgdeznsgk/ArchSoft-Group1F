@@ -358,7 +358,7 @@ Lo que el despliegue necesita de cada equipo para reemplazar los rellenos. Cuand
 | L3 | `GET /healthz` en 8000, fuera de `/api/` | No se publica; solo lo usa Docker |
 | L4 | Healthcheck sin `curl` | `python:3.12-slim` no trae `curl`. Compose usará `python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"` |
 | L5 | SSE | `Content-Type: text/event-stream`, `Cache-Control: no-cache` y un comentario de keep-alive (`: ping`) cada ~15 s. No comprimir la respuesta |
-| L6 | Un solo worker de uvicorn | Si el estado de las salas y las suscripciones SSE viven en memoria, con varios workers un evento no llega a todos los clientes |
+| L6 | Un worker por contenedor, N réplicas | Los eventos SSE pasan entre réplicas por el fanout `lobby.sse` y la presencia vive en PostgreSQL (Prototipo 4, docs/p4/escalamiento-horizontal.md) |
 | L7 | Configuración desde el entorno | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, host `postgres`, puerto `5432`; `SESSION_PUBLIC_KEY_FILE`, `GAME_PRIVATE_KEY_FILE`, `SERVICE_SECRET`; `GAME_LOGIC_URL` (`http://game-logic:8081`). Confirmar si prefieren una sola `DATABASE_URL` |
 | L8 | Esquema de la base | Decidir: scripts `.sql` en `lobby-manager/` montados en `/docker-entrypoint-initdb.d` (solo se ejecutan con el volumen vacío) o creación desde la aplicación (SQLAlchemy / Alembic) |
 | L9 | Reintentar la conexión a PostgreSQL | `depends_on` solo garantiza Postgres al arrancar |

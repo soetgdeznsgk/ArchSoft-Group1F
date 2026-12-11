@@ -1,0 +1,37 @@
+# [20:19:37] Network Segmentation (P3, escenario 3): lobby-lb solo está en services, con IP fija
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}={{$v.IPAddress}} {{end}}' $(docker compose ps -q lobby-lb)
+bololo-integrado_services=10.251.0.3 
+
+# [20:19:37] Reverse Proxy (P3, escenario 2): el proxy expuesto no resuelve el balanceador ni las réplicas
+$ docker compose exec -T reverse-proxy wget -q -T 3 -O /dev/null http://lobby-lb:8000/healthz
+wget: bad address 'lobby-lb:8000'
+
+$ docker compose exec -T reverse-proxy wget -q -T 3 -O /dev/null http://lobby-manager:8000/healthz
+wget: bad address 'lobby-manager:8000'
+
+# [20:19:48] Ni el balanceador ni las réplicas publican puertos en el host
+$ docker compose ps --format '{{.Name}} puertos=[{{.Ports}}]' lobby-lb lobby-manager
+bololo-integrado-lobby-lb-1 puertos=[]
+bololo-integrado-lobby-manager-1 puertos=[8000/tcp]
+bololo-integrado-lobby-manager-2 puertos=[8000/tcp]
+bololo-integrado-lobby-manager-3 puertos=[8000/tcp]
+
+# [20:19:49] Endurecido como rabbitmq-lb: disco de solo lectura, sin capacidades, sin escalar privilegios
+$ docker inspect -f 'read_only={{.HostConfig.ReadonlyRootfs}} cap_drop={{.HostConfig.CapDrop}} security_opt={{.HostConfig.SecurityOpt}}' $(docker compose ps -q lobby-lb)
+read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true]
+
+$ docker compose exec -T lobby-lb id
+uid=99(haproxy) gid=99(haproxy) groups=99(haproxy)
+
+# [20:19:52] Las réplicas solo aceptan X-Forwarded-* del balanceador (10.251.0.3)
+$ docker compose exec -T lobby-manager printenv FORWARDED_ALLOW_IPS
+10.251.0.3
+
+# [20:19:52] Secure Channel (P3, escenario 1, T12): el token del SSE (?token=) no queda en el log de lobby-lb
+$ docker compose logs --no-log-prefix lobby-lb | grep '/events' | tail -2
+10.251.0.2 [10/Dec/2026:20:18:06.931] lobby_replicas/lobby1 0/1002/0/39/33776 200 20619 ---- 2/2/0/0 GET /api/lobbies/l_e07e4bffc334/events
+10.251.0.2 [10/Dec/2026:20:19:20.520] lobby_replicas/lobby3 0/0/1/221/882 200 7199 ---- 2/2/0/0 GET /api/lobbies/l_09d6ea058c74/events
+
+$ docker compose logs lobby-lb | grep -c 'token=' || true
+0
+

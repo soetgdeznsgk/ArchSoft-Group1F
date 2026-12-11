@@ -1,0 +1,4 @@
+# [20:28:59] 15 invitados crean una sala cada uno (el reglamento del Prototipo 3 permitía 10)
+$ docker run --rm -i --network bololo-integrado_services bololo-integrado-lobby-manager python - --salas 15 < scripts/p4-lb-probe.py
+{"salas": {"pedidas": 15, "creadas": 8, "respuestas": {"201": 8, "409 lobby_limit_reached": 7}}}
+

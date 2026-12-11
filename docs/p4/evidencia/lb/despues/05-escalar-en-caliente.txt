@@ -1,0 +1,46 @@
+# [20:18:58] Uptime del balanceador antes de escalar
+$ docker inspect -f '{{.State.StartedAt}}' $(docker compose ps -q lobby-lb)
+2026-12-10T19:31:58.901911622Z
+
+# [20:18:59] Escalar en caliente de 3 a 5 réplicas
+$ docker compose up -d --no-recreate --wait --scale lobby-manager=5 lobby-manager 2>&1 | tail -2
+ Container bololo-integrado-lobby-manager-2 Healthy 
+ Container bololo-integrado-lobby-manager-1 Healthy 
+
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50999 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140856 addr=10.251.0.135:8000
+  lobby4 UP    conexiones=0 atendidas=0 addr=10.251.0.137:8000
+  lobby5 UP    conexiones=0 atendidas=0 addr=10.251.0.138:8000
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_bindings source_name destination_name | awk '$1=="lobby.sse"' | wc -l
+5
+
+# [20:19:18] Las 5 reciben tráfico y los eventos siguen llegando
+$ docker run --rm -i --network bololo-integrado_services bololo-integrado-lobby-manager python - --rondas 10 --salas 10 < scripts/p4-lb-probe.py
+{"sse": {"cambios_aplicados": 20, "vistos_por_el_anfitrion": 20, "perdidos": 0, "peticiones_fallidas": {}, "reconexiones_sse": 0, "anfitrion_sigue_en_la_sala": true, "latencia_p50_ms": 21.3, "latencia_max_ms": 85.0}, "salas": {"pedidas": 10, "creadas": 10, "respuestas": {"201": 10}}}
+
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50530 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=51012 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140866 addr=10.251.0.135:8000
+  lobby4 UP    conexiones=0 atendidas=5 addr=10.251.0.137:8000
+  lobby5 UP    conexiones=0 atendidas=12 addr=10.251.0.138:8000
+
+# [20:19:23] Volver a 3 réplicas
+$ docker compose up -d --no-recreate --wait --scale lobby-manager=3 lobby-manager 2>&1 | tail -2
+ Container bololo-integrado-lobby-manager-2 Healthy 
+ Container bololo-integrado-lobby-manager-1 Healthy 
+
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50530 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=51012 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140866 addr=10.251.0.135:8000
+  lobby4 MAINT (resolution) conexiones=0 atendidas=5 addr=
+  lobby5 MAINT (resolution) conexiones=0 atendidas=12 addr=
+
+# [20:19:36] El balanceador no se reinició
+$ docker inspect -f '{{.State.StartedAt}}' $(docker compose ps -q lobby-lb)
+2026-12-10T19:31:58.901911622Z
+

@@ -124,6 +124,17 @@ class SseReader:
 
         return await asyncio.wait_for(read(), timeout)
 
+    async def until_players(self, ids: list[str], timeout: float = 5) -> dict:
+        """Avanza hasta un evento lobby con esos jugadores (salta las fotos que reenvía cada latido)."""
+
+        async def read() -> dict:
+            while True:
+                data = await self.next_named("lobby", timeout)
+                if [p["id"] for p in data["players"]] == ids:
+                    return data
+
+        return await asyncio.wait_for(read(), timeout)
+
     async def _read(self) -> tuple[str, dict] | None:
         event, data = "", []
         async for line in self._lines:

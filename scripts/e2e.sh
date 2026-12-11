@@ -188,12 +188,16 @@ else
   exit 1
 fi
 for svc in $(docker compose ps --services); do
-  health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$(docker compose ps -q "$svc")")
-  case "$health" in
-    healthy) ok "$svc healthy" ;;
-    none)    skip "$svc healthy" "sin healthcheck" ;;
-    *)       fail "$svc healthy" "$health" ;;
-  esac
+  # Un servicio escalado (lobby-manager) tiene un contenedor por réplica: se revisa cada uno.
+  for cid in $(docker compose ps -q "$svc"); do
+    name=$(docker inspect -f '{{.Name}}' "$cid" | sed 's#^/bololo-integrado-##')
+    health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid")
+    case "$health" in
+      healthy) ok "$name healthy" ;;
+      none)    skip "$name healthy" "sin healthcheck" ;;
+      *)       fail "$name healthy" "$health" ;;
+    esac
+  done
 done
 published=$(docker compose ps --format '{{.Service}} {{.Ports}}' | grep -- '->' | cut -d' ' -f1 | sort -u | tr '\n' ' ')
 check "solo reverse-proxy publica puertos" "reverse-proxy " "$published"
@@ -260,6 +264,8 @@ check "el proxy llega al gateway" "200" \
   "$(docker compose exec -T reverse-proxy wget -q -T 3 -S -O /dev/null http://traefik:8000/menu/ 2>&1 | awk '/HTTP\//{print $2; exit}')"
 check "el proxy no ve los servicios" ".*bad address.*" \
   "$(docker compose exec -T reverse-proxy wget -q -T 3 -O /dev/null http://lobby-manager:8000/healthz 2>&1 | tr -d '\r')"
+check "el proxy no ve el balanceador del lobby" ".*bad address.*" \
+  "$(docker compose exec -T reverse-proxy wget -q -T 3 -O /dev/null http://lobby-lb:8000/healthz 2>&1 | tr -d '\r')"
 check "el proxy no ve las bases de datos" ".*bad address.*" \
   "$(docker compose exec -T reverse-proxy wget -q -T 3 -O /dev/null http://postgres:5432/ 2>&1 | tr -d '\r')"
 check "el proxy no monta el socket de Docker" "0" "$(mounts_of reverse-proxy | grep -c docker.sock)"
@@ -290,7 +296,7 @@ check "traefik conserva la IP fija en services" "10\.251\.0\.2" \
 frontend_services_ip=$(docker inspect -f '{{range $network, $settings := .NetworkSettings.Networks}}{{if eq $network "bololo-integrado_services"}}{{$settings.IPAddress}}{{end}}{{end}}' "$(docker compose ps -q frontend)")
 check "la IP dinamica de frontend no ocupa la IP de Traefik" \
   "10\.251\.0\.(12[89]|1[3-9][0-9]|2[0-4][0-9]|25[0-5])" "$frontend_services_ip"
-check "FORWARDED_ALLOW_IPS del lobby solo confia en Traefik" "10\.251\.0\.2" \
+check "FORWARDED_ALLOW_IPS del lobby solo confia en lobby-lb" "10\.251\.0\.3" \
   "$(docker compose exec -T lobby-manager printenv FORWARDED_ALLOW_IPS | tr -d '\r')"
 check "FORWARDED_ALLOW_IPS de ratings solo confia en Traefik" "10\.251\.0\.2" \
   "$(docker compose exec -T ratings-service printenv FORWARDED_ALLOW_IPS | tr -d '\r')"
@@ -359,6 +365,7 @@ sleep 1
 check "tokens ausentes en logs de reverse-proxy" "0" "$(docker compose logs reverse-proxy 2>&1 | grep -c "$secret")"
 check "tokens ausentes en logs de traefik" "0" "$(docker compose logs traefik 2>&1 | grep -c "$secret")"
 check "tokens ausentes en logs del lobby" "0" "$(docker compose logs lobby-manager 2>&1 | grep -c "$secret")"
+check "tokens ausentes en logs de lobby-lb" "0" "$(docker compose logs lobby-lb 2>&1 | grep -c "$secret")"
 
 section "Inicio de la partida (Lobby -> Game Logic)"
 res=$(api POST "/lobbies/$LOBBY_ID/start" "${TOKENS[1]}")
@@ -522,9 +529,10 @@ check "Go no conoce la URL del Lobby" "0" "$(docker compose config game-logic 2>
 
 section "Claves de los JWT y topologia del broker (decisiones 5 y 6)"
 # Se leen los montajes del contenedor: la imagen de game-logic es distroless y no trae ls.
+# sort -u: con réplicas, todas montan los mismos secretos.
 secrets_of() {
-  docker inspect -f '{{range .Mounts}}{{.Destination}}{{"\n"}}{{end}}' "$(docker compose ps -q "$1")" 2>/dev/null |
-    sed -n 's#^/run/secrets/##p' | LC_ALL=C sort | tr '\n' ' '
+  docker inspect -f '{{range .Mounts}}{{.Destination}}{{"\n"}}{{end}}' $(docker compose ps -q "$1") 2>/dev/null |
+    sed -n 's#^/run/secrets/##p' | LC_ALL=C sort -u | tr '\n' ' '
 }
 check "auth solo recibe las claves de sesion" "session_private_key session_public_key " \
   "$(secrets_of auth)"
@@ -532,7 +540,8 @@ check "lobby-manager no recibe la clave privada de sesiones" "game_private_key s
   "$(secrets_of lobby-manager)"
 check "game-logic solo recibe la clave publica de partidas" "game_public_key " \
   "$(secrets_of game-logic)"
-queues=$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name 2>/dev/null | tr -d '\r' | LC_ALL=C sort | tr '\n' ' ')
+# Sin las colas temporales del fanout lobby.sse (una por réplica, se revisan en su sección).
+queues=$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name 2>/dev/null | tr -d '\r' | grep -v '^lobby\.sse\.' | LC_ALL=C sort | tr '\n' ' ')
 check "el broker declara las colas de sus consumidores" \
   "lobby.game-ended lobby.game-ended.dead name ratings.game-finished ratings.game-finished.dead |lobby.game-ended lobby.game-ended.dead ratings.game-finished ratings.game-finished.dead " \
   "$queues"
@@ -562,6 +571,35 @@ check "la cookie de Erlang no va en variables de entorno" "0" \
 check "los clientes no reciben la cookie de Erlang" "" \
   "$(for svc in rabbitmq-lb lobby-manager game-logic ratings-service; do secrets_of "$svc"; done | grep -o rabbitmq_erlang_cookie)"
 check "los nodos reciben la cookie como secreto" "rabbitmq_erlang_cookie " "$(secrets_of rabbitmq-3)"
+
+section "Load Balancer y escalamiento horizontal del Lobby (Prototipo 4, docs/p4/load-balancer.md)"
+replicas=$(docker compose ps -q lobby-manager | wc -l | tr -d ' ')
+# Lo que compose resolvió (shell o .env), no la variable de este shell.
+declared=$(docker compose config --format json lobby-manager 2>/dev/null | grep -o '"replicas": *[0-9]*' | head -1 | grep -o '[0-9]*$')
+check "lobby-manager corre con las réplicas declaradas (LOBBY_REPLICAS)" "${declared:-?}" "$replicas"
+lobby_stats() { docker compose exec -T lobby-lb wget -qO- 'http://127.0.0.1:8404/stats;csv' 2>/dev/null | tr -d '\r'; }
+check "lobby-lb ve todas las réplicas UP" "$replicas" \
+  "$(lobby_stats | awk -F, '$1=="lobby_replicas" && $2 ~ /^lobby[0-9]+$/ && $18=="UP"' | wc -l | tr -d ' ')"
+check "cada réplica tiene su cola en el fanout lobby.sse" "$replicas" \
+  "$(docker compose exec -T rabbitmq-1 rabbitmqctl -q list_bindings source_name destination_name 2>/dev/null | tr -d '\r' | awk '$1=="lobby.sse"' | wc -l | tr -d ' ')"
+check "Traefik enruta /api/ al balanceador, no a las réplicas" "0" \
+  "$(docker inspect -f '{{index .Config.Labels "traefik.enable"}}' $(docker compose ps -q lobby-manager) | grep -c true)"
+check "bot-service llega al lobby por el balanceador" "http://lobby-lb:8000" \
+  "$(docker compose exec -T bot-service printenv LOBBY_URL | tr -d '\r')"
+check "lobby-lb conserva la IP fija en services" "10\.251\.0\.3" \
+  "$(docker inspect -f '{{with index .NetworkSettings.Networks "bololo-integrado_services"}}{{.IPAddress}}{{end}}' "$(docker compose ps -q lobby-lb)")"
+check "lobby-lb solo esta en la red services" "bololo-integrado_services " "$(networks_of lobby-lb)"
+check "lobby-lb corre con disco de solo lectura" "true" \
+  "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$(docker compose ps -q lobby-lb)")"
+check "ni lobby-lb ni las réplicas publican puertos" "" \
+  "$(docker compose ps --format '{{.Service}} {{.Ports}}' lobby-lb lobby-manager | grep -- '->')"
+before=$(lobby_stats | awk -F, '$1=="lobby_replicas" && $2 ~ /^lobby[0-9]+$/ && $18=="UP" {print $2, $8}')
+probe=$(docker compose exec -T lobby-manager python - --rondas 10 --salas 15 <scripts/p4-lb-probe.py 2>&1 | tr -d '\r' | tail -1)
+check "SSE entre réplicas: el anfitrión ve los 20 cambios" '.*"cambios_aplicados": 20, "vistos_por_el_anfitrion": 20, "perdidos": 0.*' "$probe"
+check "sin tope de salas: 15 invitados crean 15 salas" '.*"creadas": 15.*' "$probe"
+after=$(lobby_stats | awk -F, '$1=="lobby_replicas" && $2 ~ /^lobby[0-9]+$/ && $18=="UP" {print $2, $8}')
+check "el balanceador repartió peticiones a todas las réplicas" "$replicas" \
+  "$(join <(sort <<<"$before") <(sort <<<"$after") | awk '$3 > $2' | wc -l | tr -d ' ')"
 section "Datos"
 check "redis exige contrasena" "NOAUTH.*" "$(docker compose exec -T redis sh -c 'unset REDISCLI_AUTH; redis-cli ping' 2>&1 | tr -d '\r')"
 check "redis AOF activo" "yes" "$(docker compose exec -T redis redis-cli config get appendonly | tail -1 | tr -d '\r')"

@@ -69,7 +69,7 @@
           "salas"
         ],
         "summary": "List Lobbies",
-        "description": "Salas en espera, con su código y cantidad de jugadores. Las llenas traen playerCount == maxPlayers.",
+        "description": "Las 50 salas en espera más recientes, con su código y cantidad de jugadores. Las llenas traen playerCount == maxPlayers.",
         "operationId": "list_lobbies_api_lobbies_get",
         "responses": {
           "200": {
@@ -108,7 +108,7 @@
           "salas"
         ],
         "summary": "Create Lobby",
-        "description": "Crea una sala del modo elegido y deja al jugador dentro.\n\nEl cuerpo es opcional: sin él la sala es CLASSIC. 409 `lobby_limit_reached` si ya hay 10 salas.",
+        "description": "Crea una sala del modo elegido y deja al jugador dentro.\n\nEl cuerpo es opcional: sin él la sala es CLASSIC. No hay tope de salas.",
         "operationId": "create_lobby_api_lobbies_post",
         "requestBody": {
           "content": {
@@ -480,6 +480,104 @@
         }
       }
     },
+    "/api/lobbies/{lobby_id}/mode": {
+      "post": {
+        "tags": [
+          "salas"
+        ],
+        "summary": "Change Lobby Mode",
+        "description": "Cambia el modo de una sala antes de iniciarla. Solo puede hacerlo el anfitrión.",
+        "operationId": "change_lobby_mode_api_lobbies__lobby_id__mode_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lobby_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Lobby Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeLobbyModeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lobby"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lobbies/{lobby_id}/start": {
       "post": {
         "tags": [
@@ -673,6 +771,24 @@
   },
   "components": {
     "schemas": {
+      "ChangeLobbyModeIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "CLASSIC",
+              "CHAMELEON"
+            ],
+            "title": "Mode",
+            "description": "Nuevo modo de la sala: CLASSIC o CHAMELEON."
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ChangeLobbyModeIn"
+      },
       "CreateLobbyIn": {
         "properties": {
           "mode": {

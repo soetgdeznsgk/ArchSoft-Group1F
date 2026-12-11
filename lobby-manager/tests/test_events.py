@@ -115,16 +115,15 @@ async def test_salir_de_la_sala_termina_el_stream_propio(ctx):
         assert await stream.next() is None
 
 
-async def test_envia_un_keepalive_cuando_no_hay_eventos():
+async def test_cada_latido_reenvia_la_foto_de_la_sala():
+    # Mantiene viva la conexión y repara cualquier evento que el fanout haya perdido.
     async with running(replace(make_settings(), sse_keepalive_s=0.1)) as ctx:
         lobby, (ana,) = await ctx.lobby_with(1)
-        beto = await ctx.login("Beto")
         async with ctx.events(ana, lobby["id"]) as stream:
             await stream.next()
-            await asyncio.sleep(0.35)
-            await ctx.client.post(f"/api/lobbies/{lobby['id']}/join", headers=beto.headers)
-            await stream.next()
-            assert stream.pings >= 2
+            for _ in range(2):
+                name, data = await stream.next(timeout=1)
+                assert name == "lobby" and [p["id"] for p in data["players"]] == [ana.id]
 
 
 async def test_quien_cierra_la_pagina_sale_de_la_sala_tras_el_plazo_de_gracia():
@@ -136,8 +135,7 @@ async def test_quien_cierra_la_pagina_sale_de_la_sala_tras_el_plazo_de_gracia():
             async with ctx.events(beto, lobby["id"]) as beto_stream:
                 await beto_stream.next()
             # Beto cerró la página sin pulsar "salir".
-            name, data = await ana_stream.next()
-            assert name == "lobby" and [p["id"] for p in data["players"]] == [ana.id]
+            await ana_stream.until_players([ana.id])
 
         # Ana también se va: la sala queda vacía y se elimina, liberando su cupo.
         await asyncio.sleep(0.8)

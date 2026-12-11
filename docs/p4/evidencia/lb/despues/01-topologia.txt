@@ -1,0 +1,29 @@
+# [20:17:35] Contenedores del Lobby
+$ docker compose ps --format '{{.Name}} {{.Image}} {{.Status}}' lobby-manager lobby-lb
+bololo-integrado-lobby-lb-1 haproxy:3.2.28-alpine Up 45 minutes (healthy)
+bololo-integrado-lobby-manager-1 bololo-integrado-lobby-manager Up 45 minutes (healthy)
+bololo-integrado-lobby-manager-2 bololo-integrado-lobby-manager Up 25 minutes (healthy)
+bololo-integrado-lobby-manager-3 bololo-integrado-lobby-manager Up 25 minutes (healthy)
+
+# [20:17:36] Las réplicas no se publican en Traefik; Traefik y bot-service van a lobby-lb
+$ docker inspect -f '{{.Name}} traefik.enable={{index .Config.Labels "traefik.enable"}}' $(docker compose ps -q lobby-manager lobby-lb)
+/bololo-integrado-lobby-lb-1 traefik.enable=true
+/bololo-integrado-lobby-manager-1 traefik.enable=
+/bololo-integrado-lobby-manager-2 traefik.enable=
+/bololo-integrado-lobby-manager-3 traefik.enable=
+
+$ docker compose exec -T bot-service printenv LOBBY_URL
+http://lobby-lb:8000
+
+# [20:17:40] HAProxy descubre las réplicas por el DNS de Docker (server-template de 10 plazas)
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50462 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50890 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140836 addr=10.251.0.135:8000
+
+# [20:17:41] Una cola temporal por réplica en el fanout lobby.sse
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_bindings source_name destination_name | awk '$1=="lobby.sse"'
+lobby.sse	lobby.sse.178327edd573.b942e1
+lobby.sse	lobby.sse.45c18fce619e.2a3132
+lobby.sse	lobby.sse.ef3bc59429a5.6c0f35
+

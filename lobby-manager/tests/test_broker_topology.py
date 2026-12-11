@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from app import result_consumer
+from app.broker import SSE_EXCHANGE
 from app.result_consumer import GameEndedConsumer
 
 TOPOLOGY = Path(__file__).resolve().parents[2] / "rabbitmq" / "topology.json"
@@ -74,3 +75,10 @@ async def test_los_argumentos_coinciden_con_topology_json():
     expected = {q["name"]: q["arguments"] for q in json.loads(TOPOLOGY.read_text())["queues"]}
     for name, queue in (await declared()).items():
         assert queue["arguments"] == expected[name], name
+
+
+@pytest.mark.skipif(not TOPOLOGY.exists(), reason="rabbitmq/topology.json no está en este checkout")
+def test_el_fanout_de_los_eventos_sse_esta_en_topology_json():
+    # Las colas de cada réplica son temporales (no van en topology.json); el exchange sí.
+    exchanges = {e["name"]: e for e in json.loads(TOPOLOGY.read_text())["exchanges"]}
+    assert exchanges[SSE_EXCHANGE]["type"] == "fanout" and exchanges[SSE_EXCHANGE]["durable"]

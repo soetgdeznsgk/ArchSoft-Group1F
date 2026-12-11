@@ -1,8 +1,8 @@
 """Operaciones de sala.
 
 Cada operación es una transacción. Las que compiten por la misma sala la bloquean con
-SELECT ... FOR UPDATE, así que se aplican una a una. Los eventos SSE se publican después
-del commit, nunca dentro de la transacción.
+SELECT ... FOR UPDATE, así que se aplican una a una aunque lleguen a réplicas distintas.
+Los eventos SSE se publican después del commit, nunca dentro de la transacción.
 """
 
 from __future__ import annotations
@@ -10,13 +10,13 @@ from __future__ import annotations
 import json
 import logging
 import secrets
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import asyncpg
 
 from . import errors, security
 from .config import Settings
-from .db import LOBBY_LIMIT_LOCK
 from .events import LobbyEvents
 from .game_client import GameLogicClient, GameServiceError
 from .modes import DEFAULT_MODE, GameMode, player_limits
@@ -27,6 +27,9 @@ log = logging.getLogger("lobby.service")
 # Sin 0/O ni 1/I/L, que se confunden al dictar el código.
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 6
+
+
+LOBBY_LIST_LIMIT = 50
 
 
 def _new_id(prefix: str) -> str:
@@ -44,6 +47,19 @@ def lobby_event(lobby: Lobby) -> dict[str, Any]:
 
 def game_starting_event(lobby_id: str, access: GameAccess) -> dict[str, Any]:
     return {"lobbyId": lobby_id, **access.model_dump(by_alias=True)}
+
+
+def game_access(settings: Settings, game_id: str, player_id: str, mode: GameMode) -> GameAccess:
+    return GameAccess(
+        game_id=game_id,
+        mode=mode,
+        ws_path=f"/ws/games/{game_id}",
+        token=security.issue_game_token(settings, game_id, player_id),
+    )
+
+
+def game_starting_for(settings: Settings, lobby_id: str, game_id: str, mode: GameMode, player_id: str) -> dict[str, Any]:
+    return game_starting_event(lobby_id, game_access(settings, game_id, player_id, mode))
 
 
 class LobbyService:
@@ -90,15 +106,21 @@ class LobbyService:
     # --- salas ---------------------------------------------------------------
 
     async def list_lobbies(self) -> list[LobbySummary]:
+        # Sin tope de salas la lista no tiene fin: solo las LOBBY_LIST_LIMIT más recientes, de la más
+        # antigua a la más nueva. A cualquier otra se entra por código.
         rows = await self._pool.fetch(
             """
-            SELECT l.id, l.code, l.mode, l.created_at, count(lp.player_id) AS player_count
-            FROM lobbies l
-            LEFT JOIN lobby_players lp ON lp.lobby_id = l.id
-            WHERE l.status = 'WAITING'
-            GROUP BY l.id
-            ORDER BY l.created_at
-            """
+            SELECT * FROM (
+                SELECT l.id, l.code, l.mode, l.created_at,
+                       (SELECT count(*) FROM lobby_players lp WHERE lp.lobby_id = l.id) AS player_count
+                FROM lobbies l
+                WHERE l.status = 'WAITING'
+                ORDER BY l.created_at DESC
+                LIMIT $1
+            ) recent
+            ORDER BY created_at
+            """,
+            LOBBY_LIST_LIMIT,
         )
         summaries = []
         for r in rows:
@@ -127,17 +149,17 @@ class LobbyService:
         async with self._pool.acquire() as conn, conn.transaction():
             if await self._lock_player(conn, player.id):
                 raise errors.already_in_lobby()
-            # Serializa las creaciones: sin esto, dos peticiones que ven 9 salas crearían la 10 y la 11.
-            await conn.execute("SELECT pg_advisory_xact_lock($1)", LOBBY_LIMIT_LOCK)
-            active = await conn.fetchval("SELECT count(*) FROM lobbies WHERE status <> 'CLOSED'")
-            if active >= self._settings.max_lobbies:
-                raise errors.lobby_limit_reached(self._settings.max_lobbies)
-
-            code = _new_code()
-            while await conn.fetchval("SELECT 1 FROM lobbies WHERE code = $1 AND status <> 'CLOSED'", code):
-                code = _new_code()
             lobby_id = _new_id("l")
-            await conn.execute("INSERT INTO lobbies (id, code, mode) VALUES ($1, $2, $3)", lobby_id, code, mode)
+            while True:
+                try:
+                    # Savepoint: si otra réplica tomó el mismo código a la vez, solo se reintenta el INSERT.
+                    async with conn.transaction():
+                        await conn.execute(
+                            "INSERT INTO lobbies (id, code, mode) VALUES ($1, $2, $3)", lobby_id, _new_code(), mode
+                        )
+                    break
+                except asyncpg.UniqueViolationError:
+                    continue
             await conn.execute(
                 "INSERT INTO lobby_players (lobby_id, player_id, seat) VALUES ($1, $2, 0)", lobby_id, player.id
             )
@@ -177,7 +199,7 @@ class LobbyService:
             )
             lobby = await self._read_lobby(conn, lobby_id, viewer=player.id)
 
-        self._events.publish(lobby_id, "lobby", lobby_event(lobby))
+        await self._events.publish(lobby_id, "lobby", lobby_event(lobby))
         return lobby
 
     async def change_lobby_mode(self, player_id: str, lobby_id: str, mode: str) -> Lobby:
@@ -201,16 +223,23 @@ class LobbyService:
             await conn.execute("UPDATE lobbies SET mode = $2 WHERE id = $1", lobby_id, mode)
             lobby = await self._read_lobby(conn, lobby_id, viewer=player_id)
 
-        self._events.publish(lobby_id, "lobby", lobby_event(lobby))
+        await self._events.publish(lobby_id, "lobby", lobby_event(lobby))
         return lobby
 
-    async def leave_lobby(self, player_id: str, lobby_id: str) -> None:
+    async def leave_lobby(self, player_id: str, lobby_id: str, absent_for_s: float | None = None) -> None:
+        """absent_for_s: solo sale si sigue ausente (last_seen vencido), revisado bajo el candado de la sala."""
         async with self._pool.acquire() as conn, conn.transaction():
             row = await conn.fetchrow("SELECT status FROM lobbies WHERE id = $1 FOR UPDATE", lobby_id)
             if row is None:
                 raise errors.lobby_not_found()
             is_member = await conn.fetchval(
-                "SELECT 1 FROM lobby_players WHERE lobby_id = $1 AND player_id = $2", lobby_id, player_id
+                """
+                SELECT 1 FROM lobby_players WHERE lobby_id = $1 AND player_id = $2
+                  AND ($3::float8 IS NULL OR last_seen < now() - make_interval(secs => $3::float8))
+                """,
+                lobby_id,
+                player_id,
+                absent_for_s,
             )
             if not is_member:
                 raise errors.not_in_lobby()
@@ -226,17 +255,17 @@ class LobbyService:
             else:
                 lobby = await self._read_lobby(conn, lobby_id)
 
-        self._events.close(lobby_id, player_id)
+        await self._events.close(lobby_id, player_id)
         if lobby is not None:
-            self._events.publish(lobby_id, "lobby", lobby_event(lobby))
+            await self._events.publish(lobby_id, "lobby", lobby_event(lobby))
 
     async def auto_leave(self, lobby_id: str, player_id: str) -> None:
         """Saca de la sala de espera a un jugador que cerró la página sin salir."""
         try:
-            await self.leave_lobby(player_id, lobby_id)
+            await self.leave_lobby(player_id, lobby_id, absent_for_s=self._settings.presence_grace_s)
             log.info("Jugador %s retirado de la sala %s por ausencia", player_id, lobby_id)
         except errors.ApiError:
-            pass  # ya salió, la sala ya no existe o la partida inició
+            pass  # ya salió, volvió, la sala ya no existe o la partida inició
 
     async def start_game(self, player: Player, lobby_id: str) -> Lobby:
         async with self._pool.acquire() as conn, conn.transaction():
@@ -269,12 +298,8 @@ class LobbyService:
             )
             lobby = await self._read_lobby(conn, lobby_id, viewer=player.id)
 
-        self._events.publish(lobby_id, "lobby", lobby_event(lobby))
-        self._events.publish_each(
-            lobby_id,
-            "game_starting",
-            lambda pid: game_starting_event(lobby_id, self._game_access(game_id, pid, lobby.mode)),
-        )
+        await self._events.publish(lobby_id, "lobby", lobby_event(lobby))
+        await self._events.game_starting(lobby_id, game_id, lobby.mode)
         return lobby
 
     # --- resultado -----------------------------------------------------------
@@ -316,7 +341,7 @@ class LobbyService:
                 await conn.execute("UPDATE lobbies SET status = 'CLOSED', closed_at = now() WHERE id = $1", lobby_id)
 
         if closed_now:
-            self._publish_closed(
+            await self._publish_closed(
                 lobby_id,
                 {
                     "gameId": result.game_id,
@@ -328,22 +353,56 @@ class LobbyService:
             )
         return ResultOut(game_id=result.game_id, lobby_id=lobby_id, recorded=bool(recorded))
 
-    async def unpublished_results(self, limit: int = 50) -> list[dict[str, Any]]:
-        """Eventos game.finished de los resultados que aún no llegaron al broker (docs/ratings-service.md §3)."""
+    async def publish_pending_results(
+        self, publish: Callable[[dict[str, Any]], Awaitable[None]], limit: int = 50
+    ) -> int:
+        """Publica los game.finished que aún no llegaron al broker (docs/ratings-service.md §3).
+
+        Un resultado por transacción, con SKIP LOCKED: con varias réplicas cada uno lo publica una
+        sola, y si publish falla solo ese vuelve a quedar pendiente.
+        """
+        published = 0
+        while published < limit:
+            async with self._pool.acquire() as conn, conn.transaction():
+                row = await conn.fetchrow(
+                    """
+                    SELECT r.game_id, r.lobby_id, r.end_reason, r.payload, r.recorded_at, l.mode
+                    FROM game_results r JOIN lobbies l ON l.id = r.lobby_id
+                    WHERE r.published_at IS NULL
+                    ORDER BY r.recorded_at
+                    LIMIT 1
+                    FOR UPDATE OF r SKIP LOCKED
+                    """
+                )
+                if row is None:
+                    break
+                await publish(await self._game_finished_event(conn, row))
+                await conn.execute("UPDATE game_results SET published_at = now() WHERE game_id = $1", row["game_id"])
+            published += 1
+        return published
+
+    async def touch_presence(self, lobby_id: str, player_id: str) -> None:
+        """Marca que el jugador tiene la sala de espera abierta (lo llama su stream SSE, en cualquier réplica)."""
+        await self._pool.execute(
+            "UPDATE lobby_players SET last_seen = now() WHERE lobby_id = $1 AND player_id = $2", lobby_id, player_id
+        )
+
+    async def leave_absent_players(self) -> int:
+        """Saca de las salas en espera a quien cerró su SSE hace más de presence_grace_s sin volver.
+
+        Solo cuenta a quien alguna vez abrió el SSE (last_seen no nulo), como antes con los temporizadores.
+        """
         rows = await self._pool.fetch(
             """
-            SELECT r.game_id, r.lobby_id, r.end_reason, r.payload, r.recorded_at, l.mode
-            FROM game_results r JOIN lobbies l ON l.id = r.lobby_id
-            WHERE r.published_at IS NULL
-            ORDER BY r.recorded_at
-            LIMIT $1
+            SELECT lp.lobby_id, lp.player_id FROM lobby_players lp
+            JOIN lobbies l ON l.id = lp.lobby_id
+            WHERE l.status = 'WAITING' AND lp.last_seen < now() - make_interval(secs => $1)
             """,
-            limit,
+            float(self._settings.presence_grace_s),
         )
-        return [await self._game_finished_event(row) for row in rows]
-
-    async def mark_result_published(self, game_id: str) -> None:
-        await self._pool.execute("UPDATE game_results SET published_at = now() WHERE game_id = $1", game_id)
+        for row in rows:
+            await self.auto_leave(row["lobby_id"], row["player_id"])
+        return len(rows)
 
     async def expire_stale_games(self) -> int:
         """Cierra las salas cuya partida nunca reportó resultado, para que no ocupen cupo."""
@@ -357,16 +416,16 @@ class LobbyService:
         )
         for row in rows:
             log.warning("Sala %s cerrada: la partida %s no reportó resultado", row["id"], row["game_id"])
-            self._publish_closed(row["id"], {"gameId": row["game_id"], "reason": "expired"})
+            await self._publish_closed(row["id"], {"gameId": row["game_id"], "reason": "expired"})
         return len(rows)
 
     # --- internos ------------------------------------------------------------
 
-    async def _game_finished_event(self, row: asyncpg.Record) -> dict[str, Any]:
+    async def _game_finished_event(self, conn: asyncpg.Connection, row: asyncpg.Record) -> dict[str, Any]:
         result = json.loads(row["payload"])
         standings = result.get("standings") or []
         winners = result.get("winners") or ([result["winnerId"]] if result.get("winnerId") else [])
-        players = await self._pool.fetch(
+        players = await conn.fetch(
             "SELECT id, nickname, account_id FROM players WHERE id = ANY($1::text[])",
             [standing["player"] for standing in standings],
         )
@@ -390,17 +449,9 @@ class LobbyService:
             ],
         }
 
-    def _publish_closed(self, lobby_id: str, data: dict[str, Any]) -> None:
-        self._events.publish(lobby_id, "lobby_closed", {"lobbyId": lobby_id, **data})
-        self._events.close(lobby_id)
-
-    def _game_access(self, game_id: str, player_id: str, mode: GameMode) -> GameAccess:
-        return GameAccess(
-            game_id=game_id,
-            mode=mode,
-            ws_path=f"/ws/games/{game_id}",
-            token=security.issue_game_token(self._settings, game_id, player_id),
-        )
+    async def _publish_closed(self, lobby_id: str, data: dict[str, Any]) -> None:
+        await self._events.publish(lobby_id, "lobby_closed", {"lobbyId": lobby_id, **data})
+        await self._events.close(lobby_id)
 
     async def _active_lobby_of(self, conn: asyncpg.Connection, player_id: str) -> str | None:
         return await conn.fetchval(
@@ -438,7 +489,7 @@ class LobbyService:
         players = [LobbyPlayer(id=m["id"], nickname=m["nickname"], seat=m["seat"]) for m in members]
         game = None
         if row["status"] == "IN_GAME" and any(p.id == viewer for p in players):
-            game = self._game_access(row["game_id"], viewer, row["mode"])
+            game = game_access(self._settings, row["game_id"], viewer, row["mode"])
         min_players, max_players = player_limits(self._settings, row["mode"])
         return Lobby(
             id=row["id"],

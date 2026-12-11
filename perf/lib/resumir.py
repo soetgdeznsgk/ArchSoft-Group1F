@@ -14,6 +14,8 @@ CAMPOS = [
     "avg_ms", "med_ms", "p90_ms", "p95_ms", "p99_ms", "max_ms",
     "cpu_max_ratings", "cpu_max_auth", "cpu_max_proxy", "cpu_max_traefik", "cpu_max_pg", "cpu_max_auth_pg", "mem_max_proxy_mib",
     "nginx_estados", "k6_rss_mib", "reinicios", "degradadas", "cpu_max_frontend",
+    # Caso 6 (Prototipo 4). Con réplicas, cpu_max_lobby es la réplica más cargada (cpu_max agrupa por servicio).
+    "cpu_max_lobby", "cpu_max_lobby_lb", "cpu_max_lobby_pg",
 ]
 
 
@@ -94,6 +96,9 @@ def main():
         "reinicios": reinicios,
         "degradadas": metrica(m, "paginas_degradadas").get("count", 0),
         "cpu_max_frontend": f"{cpu.get('frontend', 0):.1f}",
+        "cpu_max_lobby": f"{cpu.get('lobby-manager', 0):.1f}",
+        "cpu_max_lobby_lb": f"{cpu.get('lobby-lb', 0):.1f}",
+        "cpu_max_lobby_pg": f"{cpu.get('postgres', 0):.1f}",
     }
     nuevo = not os.path.exists(csv_path)
     with open(csv_path, "a", newline="", encoding="utf-8") as f:

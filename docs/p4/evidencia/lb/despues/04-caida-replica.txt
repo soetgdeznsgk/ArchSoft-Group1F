@@ -1,0 +1,57 @@
+# [20:17:52] Antes de la caída
+$ docker compose ps --format '{{.Name}} {{.Status}}' lobby-manager | sed 's/^bololo-integrado-//'
+lobby-manager-1 Up 46 minutes (healthy)
+lobby-manager-2 Up 25 minutes (healthy)
+lobby-manager-3 Up 25 minutes (healthy)
+
+# [20:17:53] Sonda en segundo plano: 40 rondas, una cada ~1 s; a los 10 s cae la réplica que tiene el SSE
+$ docker run --rm -i --network bololo-integrado_services bololo-integrado-lobby-manager python - --rondas 40 --pausa 0.5 < scripts/p4-lb-probe.py
+# [20:18:05] Cae lobby-manager-1 (10.251.0.135), que tiene el SSE del anfitrión
+$ docker kill -s SIGKILL 45c18fce619e2c039b4d575d900c1ab4ff42897134be1c5f72c72cbc129dce4f >/dev/null && echo lobby-manager-1 muerta
+lobby-manager-1 muerta
+
+# [20:18:06] lobby-lb:
+  lobby1 UP    conexiones=0 atendidas=50513 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50939 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=1 atendidas=140855 addr=10.251.0.135:8000
+# [20:18:07] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50939 addr=10.251.0.134:8000
+  lobby3 UP 2/3 conexiones=0 atendidas=140855 addr=10.251.0.135:8000
+# [20:18:08] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50939 addr=10.251.0.134:8000
+  lobby3 UP 2/3 conexiones=1 atendidas=140856 addr=10.251.0.135:8000
+# [20:18:10] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50941 addr=10.251.0.134:8000
+  lobby3 UP 1/3 conexiones=0 atendidas=140856 addr=10.251.0.135:8000
+# [20:18:11] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50943 addr=10.251.0.134:8000
+  lobby3 MAINT (resolution) conexiones=0 atendidas=140856 addr=
+# [20:18:12] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50946 addr=10.251.0.134:8000
+  lobby3 MAINT (resolution) conexiones=0 atendidas=140856 addr=
+# [20:18:13] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50948 addr=10.251.0.134:8000
+  lobby3 MAINT (resolution) conexiones=0 atendidas=140856 addr=
+# [20:18:14] lobby-lb:
+  lobby1 UP    conexiones=1 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50950 addr=10.251.0.134:8000
+  lobby3 MAINT (resolution) conexiones=0 atendidas=140856 addr=
+
+# [20:18:35] Vuelve lobby-manager-1
+$ docker start 45c18fce619e2c039b4d575d900c1ab4ff42897134be1c5f72c72cbc129dce4f >/dev/null && echo lobby-manager-1 arrancada
+lobby-manager-1 arrancada
+
+# [20:18:42] Resultado de la sonda (cambios vistos por el anfitrión, peticiones fallidas, reconexiones del SSE)
+{"sse": {"cambios_aplicados": 80, "vistos_por_el_anfitrion": 80, "perdidos": 0, "peticiones_fallidas": {}, "reconexiones_sse": 1, "anfitrion_sigue_en_la_sala": true, "latencia_p50_ms": 20.2, "latencia_max_ms": 1698.2}}
+
+# [20:18:57] Después: la réplica vuelve sola al balanceo
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50514 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50999 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140856 addr=10.251.0.135:8000

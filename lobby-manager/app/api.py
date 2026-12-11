@@ -7,15 +7,18 @@ Aquí solo se verifican, y el jugador se crea la primera vez que llega con una s
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import logging
 from collections.abc import AsyncIterator
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import errors, security
-from .events import format_sse
+from .events import RESYNC, format_sse
 from .modes import DEFAULT_MODE
 from .schemas import (
     ChangeLobbyModeIn,
@@ -31,6 +34,7 @@ from .service import LobbyService, game_starting_event, lobby_event
 
 public = APIRouter(prefix="/api")
 
+log = logging.getLogger(__name__)
 bearer = HTTPBearer(auto_error=False, description="Token de sesión emitido por Auth (POST /auth/guest o /auth/login).")
 
 
@@ -92,7 +96,7 @@ async def get_session(player: CurrentPlayer, service: Service) -> MeOut:
 
 @public.get("/lobbies", tags=["salas"], responses=_error(401))
 async def list_lobbies(player: CurrentPlayer, service: Service) -> list[LobbySummary]:
-    """Salas en espera, con su código y cantidad de jugadores. Las llenas traen playerCount == maxPlayers."""
+    """Las 50 salas en espera más recientes, con su código y cantidad de jugadores. Las llenas traen playerCount == maxPlayers."""
     return await service.list_lobbies()
 
 
@@ -100,7 +104,7 @@ async def list_lobbies(player: CurrentPlayer, service: Service) -> list[LobbySum
 async def create_lobby(player: CurrentPlayer, service: Service, body: CreateLobbyIn | None = None) -> Lobby:
     """Crea una sala del modo elegido y deja al jugador dentro.
 
-    El cuerpo es opcional: sin él la sala es CLASSIC. 409 `lobby_limit_reached` si ya hay 10 salas.
+    El cuerpo es opcional: sin él la sala es CLASSIC. No hay tope de salas.
     """
     return await service.create_lobby(player, body.mode if body else DEFAULT_MODE)
 
@@ -176,32 +180,69 @@ async def lobby_events(
     )
 
 
+async def _snapshot(service: LobbyService, lobby_id: str, player_id: str) -> tuple[list[str], bool]:
+    """Foto actual de la sala como eventos SSE, y si el stream debe terminar."""
+    try:
+        lobby = await service.get_lobby(lobby_id, viewer=player_id)
+    except errors.ApiError:
+        return [], True
+    out = [format_sse("lobby", lobby_event(lobby))]
+    if lobby.game is not None:
+        out.append(format_sse("game_starting", game_starting_event(lobby_id, lobby.game)))
+    if lobby.status == "CLOSED":
+        out.append(format_sse("lobby_closed", {"lobbyId": lobby_id, "reason": "finished"}))
+        return out, True
+    if all(p.id != player_id for p in lobby.players):
+        return [], True  # salió o lo sacaron y el cierre no llegó por el fanout
+    return out, False
+
+
 async def _event_stream(request: Request, lobby_id: str, player_id: str) -> AsyncIterator[str]:
     service: LobbyService = request.app.state.service
     events = request.app.state.events
-    keepalive = request.app.state.settings.sse_keepalive_s
+    settings = request.app.state.settings
+    # Cada latido mantiene viva la conexión, renueva la presencia y reenvía la foto de la sala (repara
+    # cualquier evento que el fanout haya perdido). Debe caber dos veces en el plazo de gracia.
+    beat = min(settings.sse_keepalive_s, settings.presence_grace_s / 2)
 
     # Primero suscribirse y después leer: así ningún cambio cae entre la foto inicial y el stream.
     sub = events.subscribe(lobby_id, player_id)
     try:
-        try:
-            lobby = await service.get_lobby(lobby_id, viewer=player_id)
-        except errors.ApiError:
+        await service.touch_presence(lobby_id, player_id)
+        snapshot, done = await _snapshot(service, lobby_id, player_id)
+        for chunk in snapshot:
+            yield chunk
+        if done:
             return
-        yield format_sse("lobby", lobby_event(lobby))
-        if lobby.game is not None:
-            yield format_sse("game_starting", game_starting_event(lobby_id, lobby.game))
-        if lobby.status == "CLOSED":
-            yield format_sse("lobby_closed", {"lobbyId": lobby_id, "reason": "finished"})
-            return
+        loop = asyncio.get_running_loop()
+        next_beat = loop.time() + beat
         while True:
             try:
-                item = await asyncio.wait_for(sub.queue.get(), timeout=keepalive)
+                item = await asyncio.wait_for(sub.queue.get(), timeout=max(0, next_beat - loop.time()))
             except TimeoutError:
-                yield ": ping\n\n"  # mantiene viva la conexión a través del gateway
-                continue
+                # Plazo fijo y no "beat sin eventos": una sala con mucho movimiento también renueva la presencia.
+                next_beat = loop.time() + beat
+                item = RESYNC
+                try:
+                    await service.touch_presence(lobby_id, player_id)
+                except Exception as exc:
+                    # Un corte breve de la BD no debe tumbar todos los streams: se reintenta en el próximo latido.
+                    log.warning("Latido SSE sin BD (%r)", exc)
+                    yield ": ping\n\n"
+                    continue
             if item is None:
                 return
+            if item == RESYNC:
+                snapshot, done = await _snapshot(service, lobby_id, player_id)
+                for chunk in snapshot:
+                    yield chunk
+                if done:
+                    return
+                continue
             yield format_sse(*item)
     finally:
         events.unsubscribe(sub)
+        # La gracia cuenta desde que se cerró el stream, no desde el último latido. Blindado: el
+        # cierre llega como cancelación.
+        with anyio.move_on_after(2, shield=True), contextlib.suppress(Exception):
+            await service.touch_presence(lobby_id, player_id)

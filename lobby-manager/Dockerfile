@@ -21,7 +21,7 @@ COPY app/ app/
 USER nobody
 EXPOSE 8000
 
-# Un solo worker: las suscripciones SSE viven en la memoria del proceso.
+# Un worker por contenedor: se escala con réplicas detrás de lobby-lb (docs/p4/escalamiento-horizontal.md).
 # --no-access-log: el token de sesión viaja en ?token= del SSE y no debe quedar en los logs.
 # --timeout-graceful-shutdown: los streams SSE no terminan solos y bloquearían el apagado.
 CMD ["uvicorn", "app.main:create_app", "--factory", \

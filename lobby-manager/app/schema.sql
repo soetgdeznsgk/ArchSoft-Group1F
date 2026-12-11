@@ -29,6 +29,8 @@ ALTER TABLE lobbies ADD COLUMN IF NOT EXISTS mode TEXT NOT NULL DEFAULT 'CLASSIC
 
 -- El código solo debe ser único entre las salas vivas; una sala cerrada lo libera.
 CREATE UNIQUE INDEX IF NOT EXISTS lobbies_active_code ON lobbies (code) WHERE status <> 'CLOSED';
+-- GET /api/lobbies: las salas en espera más recientes, sin recorrer las demás.
+CREATE INDEX IF NOT EXISTS lobbies_waiting_created ON lobbies (created_at) WHERE status = 'WAITING';
 
 CREATE TABLE IF NOT EXISTS lobby_players (
     lobby_id    TEXT NOT NULL REFERENCES lobbies (id) ON DELETE CASCADE,
@@ -40,6 +42,10 @@ CREATE TABLE IF NOT EXISTS lobby_players (
 );
 
 CREATE INDEX IF NOT EXISTS lobby_players_player ON lobby_players (player_id);
+
+-- Último latido del SSE del jugador, venga de la réplica que venga. Null si nunca abrió la sala de espera.
+-- Con él cualquier réplica decide quién cerró la página (presencia compartida, docs/p4/escalamiento-horizontal.md).
+ALTER TABLE lobby_players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
 
 -- game_id como clave primaria es lo que hace idempotente el registro del resultado (RNF-04).
 CREATE TABLE IF NOT EXISTS game_results (

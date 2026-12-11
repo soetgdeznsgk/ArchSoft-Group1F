@@ -34,6 +34,7 @@ erDiagram
         text player_id PK, FK
         smallint seat "único por sala"
         timestamptz joined_at
+        timestamptz last_seen "latido del SSE"
     }
     game_results {
         text game_id PK
@@ -66,6 +67,8 @@ Quién está en cada sala. `seat` es el orden de llegada y es el orden en que se
 
 Al eliminar una sala vacía, sus filas se borran en cascada. En una sala cerrada se conservan como registro de quiénes jugaron.
 
+`last_seen` es el último latido del SSE del jugador, venga de la réplica que venga: el stream lo renueva al conectar y cada 15 s. Queda nulo si el jugador nunca abrió la sala de espera. La limpieza de cualquier réplica saca de las salas `WAITING` a quien lleva más de 30 s sin latido (presencia compartida, Prototipo 4).
+
 ### `game_results`
 
 Un registro por partida terminada (RF-36). `game_id` es la clave primaria: es lo que garantiza el registro único (RNF-04). `payload` guarda el cuerpo completo que envió Go (por ejemplo la tabla de posiciones), sin que este servicio tenga que conocer su forma. `published_at` queda nulo hasta que RabbitMQ confirma el evento `game.finished`; funciona como bandeja de salida hacia Ratings ([contrato](../../docs/ratings-service.md)).
@@ -83,20 +86,22 @@ stateDiagram-v2
     CLOSED --> [*]
 ```
 
-| Estado | Aparece en la lista | Ocupa cupo de las 10 | Se puede entrar o salir |
-|---|---|---|---|
-| `WAITING` | Sí | Sí | Sí |
-| `IN_GAME` | No | Sí | No |
-| `CLOSED` | No | No | No |
+| Estado | Aparece en la lista | Se puede entrar o salir |
+|---|---|---|
+| `WAITING` | Sí | Sí |
+| `IN_GAME` | No | No |
+| `CLOSED` | No | No |
+
+No hay tope de salas desde el Prototipo 4: el servicio escala con réplicas (docs/p4/escalamiento-horizontal.md).
 
 ## 4. Control de concurrencia
 
-Los límites del reglamento deben cumplirse aunque varias peticiones lleguen a la vez. Cada operación es una transacción que primero toma un candado, de modo que las que compiten se aplican una tras otra y la segunda ve lo que dejó la primera.
+Los límites del reglamento deben cumplirse aunque varias peticiones lleguen a la vez, también a réplicas distintas: todos los candados son de PostgreSQL. Cada operación es una transacción que primero toma un candado, de modo que las que compiten se aplican una tras otra y la segunda ve lo que dejó la primera.
 
 | Regla | Mecanismo | Qué pasaría sin él |
 |---|---|---|
 | Máximo 4 jugadores por sala (RF-06, ambos modos) | `SELECT ... FROM lobbies WHERE id = $1 FOR UPDATE` antes de contar los cupos | Dos jugadores verían 3 ocupados y entrarían ambos: 5 en la sala |
-| Máximo 10 salas (RF-03) | `pg_advisory_xact_lock` antes de contar las salas. No hay una fila que bloquear porque la sala aún no existe | Dos creaciones verían 9 salas y habría 11 |
+| Código de sala único entre las vivas | Índice único parcial `lobbies_active_code`; si dos réplicas eligen el mismo código a la vez, el `INSERT` se reintenta dentro de un savepoint | Dos salas vivas con el mismo código |
 | Un jugador en una sola sala | `SELECT ... FROM players WHERE id = $1 FOR UPDATE` antes de revisar en qué sala está | El mismo jugador, con dos pestañas, quedaría en dos salas |
 | Una sola partida por sala | El inicio bloquea la sala con `FOR UPDATE`; el segundo en llegar la encuentra `IN_GAME` y recibe la misma partida | Go recibiría dos partidas para la misma sala |
 | Resultado registrado una vez (RNF-04) | `INSERT ... ON CONFLICT (game_id) DO NOTHING`, con la sala bloqueada | Un reintento de Go crearía un segundo resultado |

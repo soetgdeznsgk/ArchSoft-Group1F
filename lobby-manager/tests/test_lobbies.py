@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app import service
 from app.service import CODE_ALPHABET
 
 
@@ -33,23 +34,20 @@ async def test_lista_las_salas_con_codigo_y_cantidad_de_jugadores(ctx):
     ]
 
 
-async def test_maximo_10_salas_simultaneas(ctx):
-    owners = []
-    for i in range(10):
+async def test_la_lista_solo_trae_las_salas_mas_recientes(ctx, monkeypatch):
+    monkeypatch.setattr(service, "LOBBY_LIST_LIMIT", 2)
+    _old, _ = await ctx.lobby_with(1)
+    middle, _ = await ctx.lobby_with(1)
+    newest, users = await ctx.lobby_with(1)
+    listed = (await ctx.client.get("/api/lobbies", headers=users[0].headers)).json()
+    assert [l["id"] for l in listed] == [middle["id"], newest["id"]]
+
+
+async def test_no_hay_tope_de_salas(ctx):
+    for i in range(15):
         owner = await ctx.login(f"Host{i}")
-        r = await ctx.client.post("/api/lobbies", headers=owner.headers)
-        assert r.status_code == 201
-        owners.append((owner, r.json()["id"]))
-
-    extra = await ctx.login("Once")
-    r = await ctx.client.post("/api/lobbies", headers=extra.headers)
-    assert r.status_code == 409
-    assert r.json()["code"] == "lobby_limit_reached"
-
-    # Al vaciarse una sala se elimina y libera su cupo.
-    owner, lobby_id = owners[0]
-    assert (await ctx.client.post(f"/api/lobbies/{lobby_id}/leave", headers=owner.headers)).status_code == 204
-    assert (await ctx.client.post("/api/lobbies", headers=extra.headers)).status_code == 201
+        assert (await ctx.client.post("/api/lobbies", headers=owner.headers)).status_code == 201
+    assert len((await ctx.client.get("/api/lobbies", headers=owner.headers)).json()) == 15
 
 
 async def test_entrar_desde_la_lista_y_por_codigo(ctx):

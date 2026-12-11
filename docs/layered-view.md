@@ -53,6 +53,8 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 
 **`bololo_mq` es un clúster (Prototipo 4, [Cluster Pattern](p4/cluster.md)).** Por dentro tiene dos capas. Arriba está **Balanceo**: `bololo_mq_lb` (HAProxy) recibe todas las conexiones AMQP y las reparte entre los nodos sanos. Abajo están los **Nodos del clúster**: tres segmentos simétricos, `rabbitmq-1`, `rabbitmq-2` y `rabbitmq-3`, cada uno con una réplica de las colas quorum. Para los servicios del T2 sigue siendo un solo componente: las flechas C13, C14 y C15 llegan a la capa de balanceo, y esa capa usa la de nodos. Los nodos se replican entre sí dentro de su capa.
 
+**`bololo_lobby` corre en réplicas (Prototipo 4, [Load Balancer](p4/load-balancer.md) y [escalamiento horizontal](p4/escalamiento-horizontal.md)).** Encima de sus capas hay una franja de **Balanceo**: `bololo_lobby_lb` (HAProxy) recibe las peticiones y los streams SSE del gateway y de los bots, y los reparte entre N réplicas iguales (3 por defecto). Todo lo que sigue debajo de la franja corre en cada réplica. Las flechas C4 y C8 llegan a esa franja. Las réplicas no guardan estado propio: los eventos de sala viajan por el fanout `lobby.sse` de `bololo_mq` (segmento *Fanout SSE*) y la presencia queda en `bololo_lobby_db`.
+
 Todo el T2 y el T3 corren hoy en un solo host Docker. La separación entre ellos la imponen las redes (escenarios 2 y 3), y la vista de despliegue muestra en qué contenedor queda cada elemento.
 
 ## 3. Capas de cada componente
@@ -104,9 +106,10 @@ Los archivos del cliente conservan su organización interna (vista, controlador 
 
 | Capa | Segmentos | Piezas |
 |---|---|---|
+| Balanceo | — | `bololo_lobby_lb`: `lobby-manager/haproxy.cfg` (HAProxy 3.2.28, `leastconn`) delante de N réplicas. Todo lo de abajo corre en cada réplica |
 | Entradas | API REST y SSE · Consumidor AMQP | `api.py` (routers `/api` e `/internal`) · `result_consumer.py` (`game.ended`, con DLQ) |
-| Servicio y modelo | — | `service.py` (`LobbyService`), `modes.py`, `events.py` (pub/sub en memoria del SSE), `schemas.py`, `security.py` (verifica sesiones y firma tokens de partida), `errors.py` |
-| Datos e integración | Datos · Cliente de Game · Publicador AMQP | `db.py`, `schema.sql` · `game_client.py` (httpx con reintentos) · `broker.py` (*outbox* de `game.finished`) |
+| Servicio y modelo | — | `service.py` (`LobbyService`), `modes.py`, `events.py` (entrega los eventos a los SSE de la réplica), `schemas.py`, `security.py` (verifica sesiones y firma tokens de partida), `errors.py` |
+| Datos e integración | Datos · Cliente de Game · Publicador AMQP · Fanout SSE | `db.py`, `schema.sql` (incluye la presencia, `last_seen`) · `game_client.py` (httpx con reintentos) · `broker.py` (*outbox* de `game.finished`, con `SKIP LOCKED` para que lo publique una sola réplica) · `broker.py` (`RabbitFanout`: exchange `lobby.sse`, una cola temporal por réplica) |
 
 `main.py` es la raíz de composición: crea el pool, los clientes y el consumidor, y arranca el bucle que publica el *outbox* (`main.py:63`, `:128`). No pertenece a ninguna capa.
 
@@ -195,7 +198,7 @@ La vista del Prototipo 2 tenía 5 capas a nivel de sistema: Presentación-client
 
 Además, incorpora `bololo_reverse_proxy` (escenario 2), el límite de tasa en su capa de filtros (escenario 5) y la Limited View de `bololo_game` (escenario 4).
 
-**Prototipo 4.** `bololo_mq` pasa de una caja sin capas a un clúster con dos capas internas (Balanceo y Nodos del clúster, con un segmento por nodo). El T3 se alargó para que entre, y el resto del diagrama no cambió.
+**Prototipo 4.** `bololo_mq` pasa de una caja sin capas a un clúster con dos capas internas (Balanceo y Nodos del clúster, con un segmento por nodo). El T3 se alargó para que entre. `bololo_lobby` suma la franja de Balanceo (`bololo_lobby_lb`, réplicas ×N) y el segmento *Fanout SSE* en Datos e integración, y la capa de nodos de `bololo_mq` menciona el fanout `lobby.sse`. El resto del diagrama no cambió.
 
 **Presentación con un solo componente.** Se retiraron `bololo_lobby_fe`, `bololo_game_fe` y la capa «Librerías del cliente» del T1. `bololo_web_ssr` es el único componente de presentación: sirve el menú renderizado y los archivos de las dos mesas y de p5.js. El T1 queda con el navegador del jugador, que es externo, y su flecha va directo a `bololo_reverse_proxy` (C1 y C3).
 

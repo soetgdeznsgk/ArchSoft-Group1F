@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from contextlib import asynccontextmanager, suppress
+from functools import partial
 
 import httpx
 from fastapi import FastAPI, Request
@@ -17,18 +18,16 @@ from fastapi.responses import JSONResponse
 
 from . import security
 from .api import public
-from .broker import ResultBroker, RabbitResultBroker
+from .broker import RabbitFanout, RabbitResultBroker, ResultBroker
 from .config import Settings
 from .db import create_pool
 from .errors import ApiError
 from .events import LobbyEvents
 from .result_consumer import GameEndedConsumer
 from .game_client import GameLogicClient
-from .service import LobbyService
+from .service import LobbyService, game_starting_for
 
 log = logging.getLogger("lobby")
-
-SWEEP_INTERVAL_S = 60
 
 
 def create_app(
@@ -49,14 +48,17 @@ def create_app(
         game_client = GameLogicClient(
             settings.game_logic_url, settings.service_secret, settings.game_request_timeout_s, game_transport
         )
-        events = LobbyEvents(settings.presence_grace_s)
+        events = LobbyEvents(partial(game_starting_for, settings))
         service = LobbyService(pool, settings, events, game_client)
-        events.on_absent = service.auto_leave
         app.state.pool = pool
         app.state.events = events
         app.state.service = service
-        tasks = [asyncio.create_task(_sweep(service))]
+        # Un tercio del plazo de gracia: quien cerró la página sale entre 30 y 40 s después (con 30 s de gracia).
+        tasks = [asyncio.create_task(_sweep(service, settings.presence_grace_s / 3))]
         if settings.rabbitmq_url:
+            fanout = RabbitFanout(settings.rabbitmq_url, events.deliver, events.resync)
+            events.fanout = fanout
+            tasks.append(asyncio.create_task(fanout.run()))
             tasks.append(asyncio.create_task(GameEndedConsumer(settings.rabbitmq_url, service).run()))
         if result_broker:
             tasks.append(
@@ -71,7 +73,7 @@ def create_app(
                     await task
             if result_broker:
                 await result_broker.aclose()
-            await events.aclose()
+            events.aclose()
             await game_client.aclose()
             await pool.close()
 
@@ -116,22 +118,22 @@ def create_app(
     return app
 
 
-async def _sweep(service: LobbyService) -> None:
+async def _sweep(service: LobbyService, interval_s: float) -> None:
+    """Corre en todas las réplicas; las consultas son atómicas, así que cada sala o jugador lo procesa una sola."""
     while True:
         try:
+            await service.leave_absent_players()
             await service.expire_stale_games()
         except Exception:
-            log.exception("Falló la limpieza de salas sin resultado")
-        await asyncio.sleep(SWEEP_INTERVAL_S)
+            log.exception("Falló la limpieza de salas")
+        await asyncio.sleep(interval_s)
 
 
 async def _publish_results(service: LobbyService, broker: ResultBroker, interval_s: float) -> None:
     """Saca los resultados hacia el broker. Si RabbitMQ no responde, siguen pendientes y se reintentan."""
     while True:
         try:
-            for event in await service.unpublished_results():
-                await broker.publish(event)
-                await service.mark_result_published(event["gameId"])
+            await service.publish_pending_results(broker.publish)
         except Exception as exc:
             log.warning("No se pudo publicar un resultado en el broker: %r", exc)
         await asyncio.sleep(interval_s)

@@ -151,7 +151,7 @@ Detalles que conviene conocer:
 - Cada `lobby` trae el estado completo, no un cambio: basta con reemplazar lo que se muestra.
 - Al reconectar (el navegador lo hace solo) llega de nuevo el estado actual, así que no se pierde nada.
 - Solo los jugadores de la sala pueden abrir el stream (`403` para los demás).
-- **Cerrar la página cuenta como salir.** Si un jugador se queda 30 s sin conexión SSE en una sala en espera, el servidor lo saca. Recargar la página no lo afecta. Por eso la sala de espera debe mantener el `EventSource` abierto.
+- **Cerrar la página cuenta como salir.** Si un jugador se queda 30 s sin conexión SSE en una sala en espera, el servidor lo saca (entre 30 y 40 s: la limpieza corre cada 10 s en todas las réplicas). Recargar la página no lo afecta, aunque el stream nuevo caiga en otra réplica. Por eso la sala de espera debe mantener el `EventSource` abierto.
 - Quien pulsa "iniciar" recibe el `game` en la respuesta del `POST` y además el evento; puede usar cualquiera de los dos.
 - Cada ~15 s llega un comentario `: ping` que `EventSource` ignora.
 
@@ -169,7 +169,6 @@ Todos los errores tienen la misma forma. `message` está en español y se puede 
 | 422 | `invalid_nickname` | Nombre vacío o de más de 20 caracteres |
 | 422 | `invalid_request` | Cuerpo mal formado |
 | 404 | `lobby_not_found` | La sala o el código no existen, o la sala ya se cerró |
-| 409 | `lobby_limit_reached` | Ya hay 10 salas (RF-03) |
 | 409 | `lobby_full` | La sala ya tiene 4 jugadores (RF-06) |
 | 409 | `lobby_started` | La partida ya inició: no se puede entrar ni salir |
 | 409 | `already_in_lobby` | El jugador ya está en otra sala |
@@ -273,7 +272,7 @@ Estado de los pendientes de [deployment.md §12.2](deployment.md#122-lobby-manag
 | L3 | `GET /healthz` fuera de `/api/` | Hecho: `200 {"status":"ok","postgres":"ok"}` o `503` si PostgreSQL no responde |
 | L4 | Healthcheck sin `curl` | Usar el comando de abajo |
 | L5 | SSE | Hecho: `text/event-stream`, `Cache-Control: no-cache`, `: ping` cada 15 s, sin compresión |
-| L6 | Un solo worker | Hecho; fijo en el `CMD` |
+| L6 | Un solo worker | Reemplazado en el Prototipo 4: un worker por contenedor y N réplicas detrás de `lobby-lb`, con eventos por el fanout `lobby.sse` y presencia en PostgreSQL (docs/p4/escalamiento-horizontal.md) |
 | L7 | Configuración | Lee `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (host `postgres`, puerto `5432` por defecto), `SESSION_PUBLIC_KEY_FILE`, `GAME_PRIVATE_KEY_FILE`, `SERVICE_SECRET` y `GAME_LOGIC_URL`. También acepta `DATABASE_URL`, pero no hace falta |
 | L8 | Esquema | Lo crea la aplicación al arrancar. No hay que montar nada en `/docker-entrypoint-initdb.d` |
 | L9 | Reintentar la conexión | Hecho: reintenta 30 s al arrancar y `/healthz` refleja si la base se cae después |

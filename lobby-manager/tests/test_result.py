@@ -73,21 +73,6 @@ async def test_un_reintento_no_registra_el_resultado_dos_veces(ctx):
     assert [r["winner_id"] for r in rows] == [users[1].id]
 
 
-async def test_cerrar_la_sala_libera_su_cupo_entre_las_10(ctx):
-    lobby, users = await ctx.started_lobby()
-    for i in range(9):
-        owner = await ctx.login(f"Host{i}")
-        assert (await ctx.client.post("/api/lobbies", headers=owner.headers)).status_code == 201
-
-    extra = await ctx.login("Extra")
-    # Una sala con la partida en curso sigue ocupando cupo.
-    assert (await ctx.client.post("/api/lobbies", headers=extra.headers)).json()["code"] == "lobby_limit_reached"
-
-    r = await ctx.report_result(lobby["id"], result_body(lobby, users))
-    assert r.status_code == 200
-    assert (await ctx.client.post("/api/lobbies", headers=extra.headers)).status_code == 201
-
-
 async def test_rechaza_un_resultado_que_no_corresponde(ctx):
     lobby, users = await ctx.started_lobby()
     waiting, _ = await ctx.lobby_with(2)

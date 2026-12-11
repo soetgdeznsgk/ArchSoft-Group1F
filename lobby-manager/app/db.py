@@ -14,7 +14,6 @@ SCHEMA = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
 
 # Claves de los candados consultivos (pg_advisory_xact_lock) del servicio.
 SCHEMA_LOCK = 7_100_001
-LOBBY_LIMIT_LOCK = 7_100_002
 
 
 async def create_pool(settings: Settings) -> asyncpg.Pool:
@@ -24,7 +23,7 @@ async def create_pool(settings: Settings) -> asyncpg.Pool:
     delay = 0.5
     while True:
         try:
-            pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=10)
+            pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=settings.db_pool_max)
             break
         except (OSError, asyncpg.PostgresError) as exc:
             if loop.time() + delay > deadline:

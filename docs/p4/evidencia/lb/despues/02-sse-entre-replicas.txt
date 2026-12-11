@@ -1,0 +1,9 @@
+# [20:17:43] El anfitrión escucha el SSE de su sala; un visitante entra y sale 20 veces (40 cambios)
+$ docker run --rm -i --network bololo-integrado_services bololo-integrado-lobby-manager python - --rondas 20 < scripts/p4-lb-probe.py
+{"sse": {"cambios_aplicados": 40, "vistos_por_el_anfitrion": 40, "perdidos": 0, "peticiones_fallidas": {}, "reconexiones_sse": 0, "anfitrion_sigue_en_la_sala": true, "latencia_p50_ms": 20.3, "latencia_max_ms": 128.2}}
+
+# [20:17:48] Peticiones atendidas por réplica después de la prueba
+$ docker compose exec -T lobby-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  lobby1 UP    conexiones=0 atendidas=50486 addr=10.251.0.133:8000
+  lobby2 UP    conexiones=0 atendidas=50910 addr=10.251.0.134:8000
+  lobby3 UP    conexiones=0 atendidas=140838 addr=10.251.0.135:8000

@@ -1,0 +1,17 @@
+# [20:32:57] Contenedores del Lobby
+$ docker compose ps --format '{{.Name}} {{.Image}} {{.Status}}' lobby-manager lobby-lb
+bololo-integrado-lobby-manager-1 bololo-integrado-lobby-manager Up 8 seconds (healthy)
+bololo-integrado-lobby-manager-2 bololo-integrado-lobby-manager Up 8 seconds (healthy)
+bololo-integrado-lobby-manager-3 bololo-integrado-lobby-manager Up 9 seconds (healthy)
+
+# [20:32:59] Sin balanceador propio: Traefik descubre las réplicas por sus labels y reparte en round-robin
+$ docker inspect -f '{{.Name}} traefik.enable={{index .Config.Labels "traefik.enable"}}' $(docker compose ps -q lobby-manager)
+/bololo-integrado-lobby-manager-1 traefik.enable=true
+/bololo-integrado-lobby-manager-2 traefik.enable=true
+/bololo-integrado-lobby-manager-3 traefik.enable=true
+
+# [20:33:00] Cada réplica difunde los eventos SSE solo en su memoria: ninguna cola ligada al fanout lobby.sse
+# [20:33:01] (si el exchange aparece, es porque es durable y lo declaró antes el stack de la rama en este mismo volumen)
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_bindings source_name destination_name | awk '$1=="lobby.sse"' | wc -l
+0
+

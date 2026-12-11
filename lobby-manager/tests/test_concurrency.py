@@ -22,14 +22,14 @@ async def test_ocho_jugadores_compiten_por_los_tres_cupos_de_una_sala(ctx):
     assert [s["seat"] for s in seats] == [0, 1, 2, 3]
 
 
-async def test_quince_creaciones_simultaneas_dejan_exactamente_10_salas(ctx):
+async def test_quince_creaciones_simultaneas_crean_quince_salas_con_codigos_distintos(ctx):
     owners = [await ctx.login(f"Host{i}") for i in range(15)]
 
     responses = await asyncio.gather(*(ctx.client.post("/api/lobbies", headers=u.headers) for u in owners))
 
-    assert Counter(r.status_code for r in responses) == {201: 10, 409: 5}
-    assert await ctx.pool.fetchval("SELECT count(*) FROM lobbies") == 10
-    assert len({r.json()["code"] for r in responses if r.status_code == 201}) == 10
+    assert Counter(r.status_code for r in responses) == {201: 15}
+    assert await ctx.pool.fetchval("SELECT count(*) FROM lobbies") == 15
+    assert len({r.json()["code"] for r in responses}) == 15
 
 
 async def test_un_jugador_no_queda_en_dos_salas_por_pedirlo_a_la_vez(ctx):

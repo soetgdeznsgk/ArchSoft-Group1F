@@ -1,0 +1,70 @@
+time="2026-12-10T20:09:41Z" level=warning msg="Request Failed" error="stream error: stream ID 5; INTERNAL_ERROR; received from peer"
+time="2026-12-10T20:09:41Z" level=warning msg="Request Failed" error="stream error: stream ID 1; INTERNAL_ERROR; received from peer"
+time="2026-12-10T20:09:42Z" level=warning msg="Request Failed" error="stream error: stream ID 1; INTERNAL_ERROR; received from peer"
+
+
+  █ THRESHOLDS 
+
+    errores_4xx{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_5xx{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_cuerpo{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_sin_respuesta{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    http_req_duration{fase:sostenida}
+    ✓ 'max>=0' max=7.79s
+
+    http_req_failed{fase:sostenida}
+    ✓ 'rate>=0' rate=0.00%
+
+    http_reqs{fase:sostenida}
+    ✓ 'count>=0' count=13992
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 17388   216.29457/s
+    checks_succeeded...: 100.00% 17388 out of 17388
+    checks_failed......: 0.00%   0 out of 17388
+
+    ✓ status 201
+    ✓ status 200
+    ✓ status 204
+
+    CUSTOM
+    errores_4xx....................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_5xx....................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_cuerpo.................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_sin_respuesta..........: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=1.33s min=3.62ms  med=1.18s max=7.79s  p(90)=2.59s  p(95)=3.27s  p(99)=4.33s 
+      { expected_response:true }...: avg=1.33s min=3.62ms  med=1.18s max=7.79s  p(90)=2.59s  p(95)=3.27s  p(99)=4.33s 
+      { fase:sostenida }...........: avg=1.52s min=22.79ms med=1.32s max=7.79s  p(90)=2.74s  p(95)=3.43s  p(99)=4.53s 
+    http_req_failed................: 0.01%  3 out of 18997
+      { fase:sostenida }...........: 0.00%  0 out of 13992
+    http_reqs......................: 18997  236.309405/s
+      { fase:sostenida }...........: 13992  174.050703/s
+
+    EXECUTION
+    iteration_duration.............: avg=9.73s min=1.14s   med=9.29s max=23.23s p(90)=15.15s p(95)=16.46s p(99)=19.06s
+    iterations.....................: 2901   36.086413/s
+    vus............................: 93     min=22         max=400
+    vus_max........................: 400    min=400        max=400
+
+    NETWORK
+    data_received..................: 28 MB  351 kB/s
+    data_sent......................: 2.3 MB 28 kB/s
+
+
+

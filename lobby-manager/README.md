@@ -95,7 +95,7 @@ pytest
 | Archivo | Qué verifica | Requisitos |
 |---|---|---|
 | `test_session.py` | Jugador creado con la primera sesión de Auth, cuentas estables, tokens falsos, otra clave o HS256 rechazados | RF-01 |
-| `test_lobbies.py` | Crear, listar, entrar (lista y código), límites de 10 salas y 4 jugadores, salir, eliminar la sala vacía | RF-02 a RF-07 |
+| `test_lobbies.py` | Crear, listar, entrar (lista y código), sin tope de salas, límite de 4 jugadores, salir, eliminar la sala vacía | RF-02 a RF-07 |
 | `test_events.py` | Sala de espera por SSE, aviso de inicio con token propio, cierre, keep-alive, jugador que cierra la página | RF-08 |
 | `test_start.py` | Inicio solo con 4, entrega a Go en orden de asiento, token por jugador, fallos de Go | RF-09 |
 | `test_result.py` | Token de servicio, registro único, cierre de la sala y liberación del cupo | RF-36, RNF-04 |

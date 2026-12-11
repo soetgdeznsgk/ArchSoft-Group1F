@@ -1,6 +1,9 @@
-"""Difusión en memoria de los eventos de sala hacia los clientes SSE.
+"""Difusión de los eventos de sala hacia los clientes SSE.
 
-Vive en el proceso, por eso el servicio corre con un solo worker de uvicorn.
+El servicio corre con varias réplicas detrás de lobby-lb (docs/p4/load-balancer.md): el SSE de un
+jugador puede estar en una réplica y la petición que cambia la sala en otra. Por eso cada evento
+sale por el fanout lobby.sse de RabbitMQ y cada réplica lo entrega a los streams que tiene abiertos.
+Sin fanout (pruebas, desarrollo sin RabbitMQ) se entrega directo en el proceso.
 """
 
 from __future__ import annotations
@@ -8,16 +11,22 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Protocol
 
 log = logging.getLogger("lobby.events")
 
 Event = tuple[str, Any]
+# Marca en la cola de un stream: volver a enviar la foto de la sala (se perdieron eventos).
+RESYNC: Event = ("__resync__", None)
 
 
 def format_sse(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+class Fanout(Protocol):
+    async def publish(self, message: dict[str, Any]) -> None: ...
 
 
 class Subscription:
@@ -29,12 +38,12 @@ class Subscription:
 
 
 class LobbyEvents:
-    def __init__(self, grace_s: float) -> None:
-        self._grace_s = grace_s
+    def __init__(self, game_starting_for: Callable[[str, str, str, str], Any]) -> None:
+        # (lobby_id, game_id, mode, player_id) -> datos de game_starting. Cada réplica firma el
+        # token de partida de sus propios suscriptores: el token nunca viaja por el broker.
+        self._game_starting_for = game_starting_for
+        self.fanout: Fanout | None = None
         self._subs: dict[str, set[Subscription]] = {}
-        self._tasks: set[asyncio.Task] = set()
-        # Se llama cuando un jugador lleva grace_s sin ningún stream abierto en la sala.
-        self.on_absent: Callable[[str, str], Awaitable[None]] | None = None
 
     def subscribe(self, lobby_id: str, player_id: str) -> Subscription:
         sub = Subscription(lobby_id, player_id)
@@ -47,42 +56,47 @@ class LobbyEvents:
             subs.discard(sub)
             if not subs:
                 del self._subs[sub.lobby_id]
-        if self.on_absent and not self.is_present(sub.lobby_id, sub.player_id):
-            task = asyncio.create_task(self._absent_after_grace(sub.lobby_id, sub.player_id))
-            self._tasks.add(task)
-            task.add_done_callback(self._tasks.discard)
 
-    def is_present(self, lobby_id: str, player_id: str) -> bool:
-        return any(s.player_id == player_id for s in self._subs.get(lobby_id, ()))
+    async def publish(self, lobby_id: str, event: str, data: Any) -> None:
+        await self._send({"lobbyId": lobby_id, "event": event, "data": data})
 
-    def publish(self, lobby_id: str, event: str, data: Any) -> None:
+    async def game_starting(self, lobby_id: str, game_id: str, mode: str) -> None:
+        await self._send({"lobbyId": lobby_id, "event": "game_starting", "gameId": game_id, "mode": mode})
+
+    async def close(self, lobby_id: str, player_id: str | None = None) -> None:
+        """Termina los streams de la sala, o solo los de un jugador, en todas las réplicas."""
+        await self._send({"lobbyId": lobby_id, "close": True, "playerId": player_id})
+
+    def deliver(self, message: dict[str, Any]) -> None:
+        """Entrega un evento a los streams de esta réplica. Lo llama el consumidor del fanout."""
+        lobby_id = message["lobbyId"]
         for sub in self._subs.get(lobby_id, ()):
-            sub.queue.put_nowait((event, data))
+            if message.get("close"):
+                if message.get("playerId") in (None, sub.player_id):
+                    sub.queue.put_nowait(None)
+            elif message["event"] == "game_starting":
+                data = self._game_starting_for(lobby_id, message["gameId"], message["mode"], sub.player_id)
+                sub.queue.put_nowait(("game_starting", data))
+            else:
+                sub.queue.put_nowait((message["event"], message["data"]))
 
-    def publish_each(self, lobby_id: str, event: str, build: Callable[[str], Any]) -> None:
-        """Como publish, pero con un contenido distinto por jugador (p. ej. su token)."""
-        for sub in self._subs.get(lobby_id, ()):
-            sub.queue.put_nowait((event, build(sub.player_id)))
+    def resync(self) -> None:
+        """Pide a cada stream local que reenvíe la foto de su sala (el fanout se reconectó)."""
+        for subs in self._subs.values():
+            for sub in subs:
+                sub.queue.put_nowait(RESYNC)
 
-    def close(self, lobby_id: str, player_id: str | None = None) -> None:
-        """Termina los streams de la sala, o solo los de un jugador."""
-        for sub in self._subs.get(lobby_id, ()):
-            if player_id is None or sub.player_id == player_id:
+    def aclose(self) -> None:
+        for subs in self._subs.values():
+            for sub in subs:
                 sub.queue.put_nowait(None)
 
-    async def aclose(self) -> None:
-        tasks = list(self._tasks)
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        for lobby_id in list(self._subs):
-            self.close(lobby_id)
-
-    async def _absent_after_grace(self, lobby_id: str, player_id: str) -> None:
-        await asyncio.sleep(self._grace_s)
-        if self.is_present(lobby_id, player_id) or self.on_absent is None:
-            return
-        try:
-            await self.on_absent(lobby_id, player_id)
-        except Exception:
-            log.exception("No se pudo sacar de la sala %s al jugador ausente %s", lobby_id, player_id)
+    async def _send(self, message: dict[str, Any]) -> None:
+        if self.fanout is not None:
+            try:
+                await self.fanout.publish(message)
+                return
+            except Exception as exc:
+                # El cambio ya está en la BD: los streams de otras réplicas lo verán en su próximo latido (foto de la sala).
+                log.warning("Fanout no disponible (%r); el evento solo llega a esta réplica", exc)
+        self.deliver(message)

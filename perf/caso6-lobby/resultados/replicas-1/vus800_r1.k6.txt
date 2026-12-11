@@ -1,0 +1,71 @@
+time="2026-12-10T19:49:51Z" level=warning msg="Request Failed" error="stream error: stream ID 1; INTERNAL_ERROR; received from peer"
+
+
+  █ THRESHOLDS 
+
+    errores_4xx{fase:sostenida}
+    ✓ 'count>=0' count=1435
+
+    errores_5xx{fase:sostenida}
+    ✓ 'count>=0' count=11837
+
+    errores_cuerpo{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    errores_sin_respuesta{fase:sostenida}
+    ✓ 'count>=0' count=0
+
+    http_req_duration{fase:sostenida}
+    ✓ 'max>=0' max=14.92s
+
+    http_req_failed{fase:sostenida}
+    ✓ 'rate>=0' rate=84.11%
+
+    http_reqs{fase:sostenida}
+    ✓ 'count>=0' count=15778
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 18004  237.413957/s
+    checks_succeeded...: 24.39% 4392 out of 18004
+    checks_failed......: 75.60% 13612 out of 18004
+
+    ✗ status 201
+      ↳  14% — ✓ 1535 / ✗ 8794
+    ✗ status 200
+      ↳  48% — ✓ 2217 / ✗ 2388
+    ✗ status 204
+      ↳  20% — ✓ 640 / ✗ 2430
+
+    CUSTOM
+    errores_4xx....................: 1435   18.922963/s
+      { fase:sostenida }...........: 1435   18.922963/s
+    errores_5xx....................: 12177  160.574859/s
+      { fase:sostenida }...........: 11837  156.091369/s
+    errores_cuerpo.................: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+    errores_sin_respuesta..........: 0      0/s
+      { fase:sostenida }...........: 0      0/s
+
+    HTTP
+    http_req_duration..............: avg=1.41s min=1.11ms med=67.19ms max=14.98s p(90)=4.95s  p(95)=6.34s  p(99)=8.85s 
+      { expected_response:true }...: avg=3.01s min=3.07ms med=2.87s   max=14.98s p(90)=6.32s  p(95)=7.41s  p(99)=9.99s 
+      { fase:sostenida }...........: avg=1.34s min=1.11ms med=98.2ms  max=14.92s p(90)=4.62s  p(95)=6.11s  p(99)=8.6s  
+    http_req_failed................: 69.78% 21711 out of 31111
+      { fase:sostenida }...........: 84.11% 13272 out of 15778
+    http_reqs......................: 31111  410.252479/s
+      { fase:sostenida }...........: 15778  208.060288/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.25s min=1s     med=1.07s   max=27.74s p(90)=16.23s p(95)=21.21s p(99)=25.02s
+    iterations.....................: 10330  136.218961/s
+    vus............................: 4      min=4              max=800
+    vus_max........................: 800    min=800            max=800
+
+    NETWORK
+    data_received..................: 17 MB  218 kB/s
+    data_sent......................: 3.6 MB 47 kB/s
+
+
+

@@ -19,8 +19,7 @@ class Settings:
     # Sin URL el Lobby no publica eventos; los resultados quedan pendientes en PostgreSQL.
     rabbitmq_url: str | None = None
 
-    # Límites del reglamento (RF-03, RF-06). El motor de Go exige 4 jugadores.
-    max_lobbies: int = 10
+    # Jugadores por sala (RF-06). No hay tope de salas: el servicio escala con réplicas (Prototipo 4).
     lobby_size: int = 4
 
     session_ttl_s: int = 12 * 3600
@@ -28,6 +27,8 @@ class Settings:
     sse_keepalive_s: float = 15
     # Tiempo que se espera a un jugador que cerró su SSE antes de sacarlo de la sala.
     presence_grace_s: float = 30
+    # Conexiones a PostgreSQL por réplica: N réplicas abren hasta N × db_pool_max (max_connections = 100).
+    db_pool_max: int = 5
     # Una sala IN_GAME sin resultado se cierra sola pasado este tiempo.
     game_ttl_s: float = 3 * 3600
     game_request_timeout_s: float = 3
@@ -66,6 +67,7 @@ class Settings:
             ("PRESENCE_GRACE_SECONDS", "presence_grace_s", float),
             ("GAME_TTL_SECONDS", "game_ttl_s", float),
             ("RABBITMQ_URL", "rabbitmq_url", str),
+            ("DB_POOL_MAX", "db_pool_max", int),
         ):
             if os.environ.get(env):
                 optional[field] = cast(os.environ[env])
