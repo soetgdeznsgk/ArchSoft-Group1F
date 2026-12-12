@@ -1,0 +1,36 @@
+# Prueba: consumidor caido y recuperacion (0 eventos perdidos)
+# Apagar ratings-service, publicar game.finished en bololo.events,
+# ver que espera en la cola ratings.game-finished, reencender ratings.
+
+$ docker compose stop ratings-service
+ratings-service detenido.
+
+$ python _pub.py  (publica game.finished via lobby-manager)
+publicado game.finished (gameId=g_demo_broker)
+
+$ rabbitmqctl list_queues name messages  (ratings apagado: el evento espera)
+Timeout: 60.0 seconds ...
+Listing queues for vhost / ...
+name	messages
+ratings.game-finished.dead	0
+ratings.game-finished	0
+lobby.game-ended	0
+lobby.game-ended.dead	0
+lobby.sse.b918c9187820.e6875a	0
+lobby.sse.d9c46014ad0a.ace421	0
+lobby.sse.ba058dece9c8.419436	0
+
+$ docker compose start ratings-service
+ratings reencendido; consume lo pendiente.
+
+$ rabbitmqctl list_queues name messages  (la cola vuelve a 0)
+Timeout: 60.0 seconds ...
+Listing queues for vhost / ...
+name	messages
+ratings.game-finished.dead	0
+ratings.game-finished	0
+lobby.game-ended	0
+lobby.game-ended.dead	0
+lobby.sse.b918c9187820.e6875a	0
+lobby.sse.d9c46014ad0a.ace421	0
+lobby.sse.ba058dece9c8.419436	0
