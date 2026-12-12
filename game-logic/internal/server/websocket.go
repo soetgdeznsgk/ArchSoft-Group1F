@@ -13,12 +13,20 @@ import (
 )
 
 const (
-	writeWait      = 5 * time.Second
-	pongWait       = 60 * time.Second
-	pingPeriod     = 25 * time.Second
-	maxMessageSize = 64 * 1024
-	sendBufferSize = 64
+	writeWait       = 5 * time.Second
+	pongWait        = 60 * time.Second
+	pingPeriod      = 25 * time.Second
+	maxMessageSize  = 64 * 1024
+	sendBufferSize  = 64
+	jokerRoundPause = 5 * time.Second
 )
+
+func roundPauseFor(out outcome, configured time.Duration) time.Duration {
+	if out.jokerWinner && configured < jokerRoundPause {
+		return jokerRoundPause
+	}
+	return configured
+}
 
 type wsClient struct {
 	player string
@@ -184,7 +192,7 @@ func (a *App) publish(instance *gameInstance, out outcome) {
 	}
 	instance.mu.Lock()
 	if out.roundEnded && instance.engine.Status() == statusRoundOver {
-		instance.roundDue = time.Now().Add(a.cfg.RoundPause)
+		instance.roundDue = time.Now().Add(roundPauseFor(out, a.cfg.RoundPause))
 	}
 	instance.mu.Unlock()
 	clients := a.clients(instance)

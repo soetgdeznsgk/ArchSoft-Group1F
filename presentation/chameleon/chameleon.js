@@ -26,12 +26,18 @@ const MAX_LIFETIME_MS = 2000;
 const access = JSON.parse(sessionStorage.getItem("bololo.game") || "null");
 const names = Object.fromEntries((access?.players || []).map((p) => [p.id, p.nickname]));
 const $ = (id) => document.getElementById(id);
+const board = $("board");
+const message = $("message");
+if (board && message && message.parentElement !== board.parentElement) {
+  board.before(message);
+}
 
 let socket = null;
 let remainingMs = 0;
 let initialRemainingMs = 0;
 let viewAt = 0;
 let you = access?.me?.id;
+const playerColors = new Map();
 
 const nameOf = (id) => (id === you ? `${names[id] || id} (tú)` : names[id] || id);
 const colorName = (c) => (COLORS[c] || { name: c }).name;
@@ -78,6 +84,7 @@ function renderPlayers(view) {
   list.replaceChildren();
   for (const p of view.players) {
     const owned = new Set(p.cards.map((c) => c.color));
+    playerColors.set(p.id, owned);
     const missing = view.colors.filter((c) => !owned.has(c));
     const missingItems = missing
       .map((c) => `<span class="missing-item"><i style="--missing:${COLORS[c].hex}"></i>${colorName(c)}</span>`)
@@ -106,7 +113,7 @@ function renderPlayers(view) {
   }
 }
 
-function renderFinal(final) {
+function renderFinal(final, colors) {
   const winners = final.winners.map(nameOf);
   $("final-title").textContent =
     final.reason === "all_colors"
@@ -116,9 +123,50 @@ function renderFinal(final) {
         : "Se acabó el tiempo. Nadie tiene cartas: no hay ganador.";
   const list = $("final-standings");
   list.replaceChildren();
+  const finalColors = colors.filter((c) => c !== "chameleon");
   for (const s of final.standings) {
+    const isWinner = final.winners.includes(s.player);
     const item = document.createElement("li");
-    item.textContent = `#${s.rank} ${nameOf(s.player)} · ${s.colors}/8 colores`;
+    item.className = `final-row${isWinner ? " winner" : ""}`;
+    const rank = document.createElement("span");
+    rank.className = "final-rank";
+    rank.textContent = isWinner ? "♛" : String(s.rank);
+    rank.setAttribute("aria-label", `Puesto ${s.rank}`);
+
+    const identity = document.createElement("span");
+    identity.className = "final-identity";
+    const playerName = document.createElement("span");
+    playerName.className = "final-player-name";
+    playerName.textContent = names[s.player] || s.player;
+    identity.append(playerName);
+    if (s.player === you) {
+      const youTag = document.createElement("span");
+      youTag.className = "final-you";
+      youTag.textContent = "Tú";
+      identity.append(youTag);
+    }
+
+    const stats = document.createElement("span");
+    stats.className = "final-stats";
+    const count = document.createElement("span");
+    count.className = "final-count";
+    count.textContent = `${s.colors}/${finalColors.length} colores`;
+    const dots = document.createElement("span");
+    dots.className = "final-colors";
+    dots.setAttribute("aria-label", `${s.colors} de ${finalColors.length} colores`);
+    const owned = playerColors.get(s.player);
+    finalColors.forEach((color, colorIndex) => {
+      const dot = document.createElement("span");
+      dot.className = "final-color";
+      if (owned ? owned.has(color) : colorIndex < s.colors) dot.classList.add("has");
+      dot.style.setProperty("--card", COLORS[color].hex);
+      dot.setAttribute("aria-hidden", "true");
+      dots.append(dot);
+    });
+    stats.append(count, dots);
+
+    item.append(rank, identity, stats);
+    if (isWinner) item.setAttribute("aria-label", `Ganador: ${nameOf(s.player)}, ${s.colors} colores`);
     list.append(item);
   }
   if (!$("final").open) $("final").showModal();
@@ -131,7 +179,7 @@ function applyView(view) {
   viewAt = performance.now();
   renderBoard(view);
   renderPlayers(view);
-  if (view.final) renderFinal(view.final);
+  if (view.final) renderFinal(view.final, view.colors);
   else if (view.phase === "playing") say("¡A jugar! Toca una carta para tomarla.");
 }
 

@@ -11,7 +11,7 @@
   <body>
     <header class="topbar">
       <div class="brand">
-        <h1>Camaleón</h1>
+        <h1><img class="brand-logo" src="./assets/logo2.png" alt="BOLoló, modo Camaleón" width="861" height="290"></h1>
         <p class="hint">Reúne los 8 colores sin repetir.</p>
       </div>
       <div class="status">
@@ -27,8 +27,8 @@
 
     <main class="layout">
       <section class="board-wrap" aria-label="Mesa">
-        <div id="board" class="board" role="group" aria-label="Cartas en la mesa"></div>
         <p id="message" class="message" role="status" aria-live="polite"></p>
+        <div id="board" class="board" role="group" aria-label="Cartas en la mesa"></div>
       </section>
       <section class="players-section" aria-label="Jugadores">
         <h2>JUGADORES</h2>
@@ -36,10 +36,16 @@
       </section>
     </main>
 
-    <dialog id="final" class="final">
-      <h2 id="final-title">Fin de la partida</h2>
-      <ol id="final-standings"></ol>
-      <a href="/menu/" class="back">Volver al menú</a>
+    <dialog id="final" class="final" aria-labelledby="final-title">
+      <div class="final-panel">
+        <header class="final-header">
+          <div class="final-emblem" aria-hidden="true">♛</div>
+          <p class="final-eyebrow">RESULTADO FINAL</p>
+          <h2 id="final-title">Fin de la partida</h2>
+        </header>
+        <ol id="final-standings" class="final-standings"></ol>
+        <a href="/menu/" class="back">Volver al menú</a>
+      </div>
     </dialog>
   </body>
 </html>

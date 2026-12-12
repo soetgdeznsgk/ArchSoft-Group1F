@@ -3,15 +3,76 @@
 // envía los botones como acciones. Las reglas las decide el servidor.
 
 import { GameSocket } from "./game-socket.js";
+import { findDepositBank } from "./deposit.js";
 
 const access = JSON.parse(sessionStorage.getItem("bololo.game") || "null");
 const names = Object.fromEntries((access?.players || []).map((p) => [p.id, p.nickname]));
 const meldNames = { 3: "trío", 4: "cuarteto" };
+const JOKER_SOUND_START_SECONDS = 8;
+const JOKER_SOUND_END_SECONDS = 12;
 let socket = null;
+let lastAnnouncedRound = 0;
+const jokerWinSound = new Audio("/ingame/assets/paz.mp3");
+jokerWinSound.preload = "auto";
+jokerWinSound.addEventListener("error", () => {
+  console.error("No se pudo cargar /ingame/assets/paz.mp3.", jokerWinSound.error);
+});
 
 function nameOf(id) {
   return names[id] || id;
 }
+
+function announceRoundResult(result) {
+  if (!result || !Number.isInteger(result.round) || result.round <= lastAnnouncedRound) return false;
+
+  const notice = document.getElementById("round-result");
+  const message = document.getElementById("round-result-message");
+  if (!notice || !message) return false;
+
+  message.textContent = result.winner
+    ? `¡${nameOf(result.winner)} ganó la ronda ${result.round}!`
+    : `La ronda ${result.round} terminó sin ganador.`;
+  notice.hidden = false;
+  lastAnnouncedRound = result.round;
+  return true;
+}
+
+function playJokerWinSound() {
+  const startPlayback = () => {
+    if (jokerWinSound.duration < JOKER_SOUND_END_SECONDS) {
+      console.error("paz.mp3 debe durar al menos 12 segundos para reproducir el fragmento solicitado.");
+      return;
+    }
+
+    jokerWinSound.pause();
+    jokerWinSound.currentTime = JOKER_SOUND_START_SECONDS;
+    const stopPlayback = () => {
+      if (jokerWinSound.currentTime < JOKER_SOUND_END_SECONDS) return;
+      jokerWinSound.pause();
+      jokerWinSound.removeEventListener("timeupdate", stopPlayback);
+    };
+
+    jokerWinSound.addEventListener("timeupdate", stopPlayback);
+    const playback = jokerWinSound.play();
+    if (playback) {
+      playback.catch((error) => {
+        jokerWinSound.removeEventListener("timeupdate", stopPlayback);
+        console.error("No se pudo reproducir el sonido de victoria con comodín.", error);
+        say("El navegador no permitió reproducir el sonido de victoria.");
+      });
+    }
+  };
+
+  if (jokerWinSound.readyState >= HTMLMediaElement.HAVE_METADATA) {
+    startPlayback();
+  } else {
+    jokerWinSound.addEventListener("loadedmetadata", startPlayback, { once: true });
+  }
+}
+
+document.getElementById("dismiss-round-result").addEventListener("click", () => {
+  document.getElementById("round-result").hidden = true;
+});
 
 function toCard(card) {
   return { id: card.id, figure: card.joker ? -1 : card.figure - 1, joker: card.joker };
@@ -32,6 +93,12 @@ function applyView(view) {
     cards: p.id === view.you ? view.hand.map(toCard) : Array(p.card_count).fill(null),
     local: p.id === view.you,
   }));
+  game.banks = (view.banks || []).map((bank) => ({
+    ...bank,
+    figure: bank.figure - 1,
+    cards: (bank.cards || []).map(toCard),
+  }));
+  game.canDeposit = view.can_deposit;
   game.hiddenCount = view.hidden_count;
   game.visibleCard = view.top_discard ? toCard(view.top_discard) : null;
   game.hasDrawn = view.can_discard;
@@ -43,6 +110,9 @@ function applyView(view) {
   if (view.spec) {
     document.getElementById("round-number").textContent = `${view.round} de 5`;
     document.getElementById("round-target").textContent = view.spec.melds.map((k) => meldNames[k]).join(" y ");
+  }
+  if (Array.isArray(view.results) && view.results.length > 0) {
+    announceRoundResult(view.results[view.results.length - 1]);
   }
   if (view.final) {
     game.finished = true;
@@ -67,6 +137,11 @@ function onMessage(msg) {
       break;
     case "game_waiting":
       say(`Esperando jugadores: ${msg.connectedPlayers.length}/${msg.requiredPlayers}`);
+      break;
+    case "round_ended":
+      if (announceRoundResult(msg.result) && msg.result?.used_joker) {
+        playJokerWinSound();
+      }
       break;
     case "error":
       say(msg.message);
@@ -100,7 +175,11 @@ function connectButtons() {
   document.getElementById("deposit").onclick = () => {
     const cards = selectedCards();
     if (cards.length !== 1) return say("Selecciona una carta para depositar.");
-    send({ type: "deposit", card: cards[0], bank: 0 });
+    const card = game.players[0].cards.find((held) => held.id === cards[0]);
+    if (!card) return say("No se encontró la carta seleccionada.");
+    const bank = findDepositBank(card, game.banks);
+    if (!bank) return say("Selecciona una carta que coincida con una jugada bajada.");
+    send({ type: "deposit", card: card.id, bank: bank.id });
   };
 }
 
