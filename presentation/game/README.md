@@ -42,6 +42,13 @@ presentation/
 │   ├── index.html
 │   ├── style.css
 │   ├── README.md
+│   ├── assets/
+│   │   ├── carta1.png … carta7.png
+│   │   ├── comodin1.png … comodin4.png
+│   │   ├── clasiconuevo.jpeg
+│   │   ├── mesaclasico.png
+│   │   ├── paz.mp3
+│   │   └── trasera.png
 │   └── client/
 │       └── ingame/
 │           ├── sketch.js
@@ -58,9 +65,10 @@ La estructura anterior describe los archivos previstos para el módulo. Se debe 
 
 - `index.html`: punto de entrada de la interfaz.
 - `style.css`: estilos de la página y los componentes.
-- `client/ingame/sketch.js`: representación gráfica e interacciones de la mesa.
+- `client/ingame/sketch.js`: representación gráfica e interacciones de la mesa; carga la imagen de la mesa, las siete figuras y los cuatro comodines.
 - `client/ingame/game-socket.js`: módulo de comunicación WebSocket.
-- `assets/cards/`: recursos gráficos de las cartas, cuando se utilicen.
+- `assets/`: fondos `clasiconuevo.jpeg` y `mesaclasico.png`, cartas `carta1.png` a `carta7.png`, comodines `comodin1.png` a `comodin4.png`, reverso `trasera.png` y sonido de victoria con comodín `paz.mp3`.
+- El encabezado clásico reutiliza `../chameleon/assets/logo2.png`.
 - `libraries/`: bibliotecas locales, incluida p5.js si se carga desde esta carpeta.
 
 ## 5. Ejecución local

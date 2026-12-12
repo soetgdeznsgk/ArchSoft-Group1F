@@ -21,6 +21,7 @@ func TestSnapshotRoundTripPreservesMatchState(t *testing.T) {
 	if _, err := match.Apply(Action{Type: ActDraw, Player: player, Source: SourceHidden}); err != nil {
 		t.Fatal(err)
 	}
+	match.g.players[0].usedJoker = true
 
 	snapshot, err := match.Snapshot()
 	if err != nil {
@@ -35,6 +36,9 @@ func TestSnapshotRoundTripPreservesMatchState(t *testing.T) {
 		t.Fatalf("restored match differs: phase %q/%q round %d/%d turn %q/%q",
 			match.Phase(), restored.Phase(), match.Round(), restored.Round(),
 			match.CurrentPlayer(), restored.CurrentPlayer())
+	}
+	if !restored.g.players[0].usedJoker {
+		t.Fatal("snapshot no preservó el uso del comodín")
 	}
 	for _, id := range testPlayers {
 		want, err := match.ViewFor(id)

@@ -16,6 +16,7 @@ type snapshotPlayer struct {
 	ID        PlayerID `json:"id"`
 	Hand      []Card   `json:"hand"`
 	LaidDown  bool     `json:"laid_down"`
+	UsedJoker bool     `json:"used_joker,omitempty"`
 	Connected bool     `json:"connected"`
 	Total     int      `json:"total"`
 	RoundsWon int      `json:"rounds_won"`
@@ -69,7 +70,7 @@ func (m *Match) Snapshot() ([]byte, error) {
 	for i, player := range m.g.players {
 		state.Players[i] = snapshotPlayer{
 			ID: player.id, Hand: player.hand, LaidDown: player.laidDown,
-			Connected: player.connected, Total: player.total,
+			UsedJoker: player.usedJoker, Connected: player.connected, Total: player.total,
 			RoundsWon: player.roundsWon, LastRound: player.lastRound,
 		}
 	}
@@ -150,6 +151,7 @@ func RestoreMatch(data []byte, cfg Config) (*Match, error) {
 	for i, player := range state.Players {
 		g.players[i].hand = append([]Card(nil), player.Hand...)
 		g.players[i].laidDown = player.LaidDown
+		g.players[i].usedJoker = player.UsedJoker
 		g.players[i].connected = player.Connected
 		g.players[i].total = player.Total
 		g.players[i].roundsWon = player.RoundsWon

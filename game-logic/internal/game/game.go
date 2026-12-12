@@ -76,10 +76,11 @@ const (
 
 // RoundResult es el cierre de una ronda (RF-32).
 type RoundResult struct {
-	Round  int              `json:"round"`
-	Winner PlayerID         `json:"winner,omitempty"` // vacío si no hubo ganador
-	Reason EndReason        `json:"reason"`
-	Points map[PlayerID]int `json:"points"`
+	Round     int              `json:"round"`
+	Winner    PlayerID         `json:"winner,omitempty"` // vacío si no hubo ganador
+	Reason    EndReason        `json:"reason"`
+	Points    map[PlayerID]int `json:"points"`
+	UsedJoker bool             `json:"used_joker,omitempty"`
 }
 
 func (r RoundResult) clone() RoundResult {
@@ -117,6 +118,7 @@ type player struct {
 	id        PlayerID
 	hand      []Card
 	laidDown  bool
+	usedJoker bool
 	connected bool
 	total     int // puntos negativos acumulados
 	roundsWon int
@@ -235,6 +237,7 @@ func (g *Game) startRound(starter int) {
 	for _, p := range g.players {
 		p.hand = make([]Card, 0, spec.CardsPerPlayer+2)
 		p.laidDown = false
+		p.usedJoker = false
 	}
 	pos := 0
 	for k := 0; k < spec.CardsPerPlayer; k++ {
@@ -275,6 +278,7 @@ func (g *Game) endRound(winner int, reason EndReason) {
 		w := g.players[winner]
 		w.roundsWon++
 		res.Winner = w.id
+		res.UsedJoker = w.usedJoker
 	}
 	g.results = append(g.results, res)
 	evRes := res.clone()
