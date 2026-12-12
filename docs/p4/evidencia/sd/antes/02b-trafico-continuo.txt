@@ -1,0 +1,65 @@
+# [17:25:52] Cinco menús por segundo durante 50 s; a los 10 s se congela una réplica de Ratings durante 30 s
+$ docker run --rm -i --network bololo-sdtest_services sdtest-before-lobby python - --calentar 10 --segundos 50 --por-segundo 5 < scripts/p4-sd-probe.py
+$ docker pause f698ddc2e900 >/dev/null && echo ratings-service-2 congelada
+ratings-service-2 congelada
+
+# [17:26:22] El DNS de Docker sigue entregando las dos
+$ docker compose exec -T frontend getent ahostsv4 ratings-service | awk '{print $1}' | sort -u
+10.251.0.131
+10.251.0.132
+
+$ docker unpause f698ddc2e900 >/dev/null && echo ratings-service-2 de vuelta
+ratings-service-2 de vuelta
+
+# [17:26:57] Menús pedidos y resumen
+  [17:26:06] menús=5 sin_ranking=0 más_lento=33 ms
+  [17:26:07] menús=5 sin_ranking=0 más_lento=82 ms
+  [17:26:08] menús=5 sin_ranking=0 más_lento=67 ms
+  [17:26:09] menús=5 sin_ranking=0 más_lento=39 ms
+  [17:26:10] menús=5 sin_ranking=0 más_lento=37 ms
+  [17:26:11] menús=5 sin_ranking=0 más_lento=49 ms
+  [17:26:12] menús=5 sin_ranking=0 más_lento=52 ms
+  [17:26:13] menús=5 sin_ranking=1 más_lento=842 ms
+  [17:26:14] menús=5 sin_ranking=1 más_lento=832 ms
+  [17:26:15] menús=5 sin_ranking=0 más_lento=34 ms
+  [17:26:16] menús=5 sin_ranking=0 más_lento=36 ms
+  [17:26:17] menús=5 sin_ranking=0 más_lento=23 ms
+  [17:26:18] menús=5 sin_ranking=0 más_lento=26 ms
+  [17:26:19] menús=5 sin_ranking=0 más_lento=21 ms
+  [17:26:20] menús=5 sin_ranking=0 más_lento=24 ms
+  [17:26:21] menús=5 sin_ranking=0 más_lento=29 ms
+  [17:26:22] menús=5 sin_ranking=0 más_lento=80 ms
+  [17:26:23] menús=5 sin_ranking=0 más_lento=259 ms
+  [17:26:24] menús=5 sin_ranking=0 más_lento=25 ms
+  [17:26:25] menús=5 sin_ranking=0 más_lento=60 ms
+  [17:26:26] menús=5 sin_ranking=0 más_lento=27 ms
+  [17:26:27] menús=5 sin_ranking=0 más_lento=23 ms
+  [17:26:28] menús=5 sin_ranking=0 más_lento=17 ms
+  [17:26:29] menús=5 sin_ranking=0 más_lento=18 ms
+  [17:26:30] menús=5 sin_ranking=0 más_lento=31 ms
+  [17:26:31] menús=5 sin_ranking=0 más_lento=20 ms
+  [17:26:32] menús=5 sin_ranking=0 más_lento=22 ms
+  [17:26:33] menús=5 sin_ranking=0 más_lento=40 ms
+  [17:26:34] menús=5 sin_ranking=0 más_lento=67 ms
+  [17:26:35] menús=5 sin_ranking=0 más_lento=104 ms
+  [17:26:36] menús=5 sin_ranking=0 más_lento=107 ms
+  [17:26:37] menús=5 sin_ranking=0 más_lento=64 ms
+  [17:26:38] menús=5 sin_ranking=0 más_lento=90 ms
+  [17:26:39] menús=5 sin_ranking=0 más_lento=21 ms
+  [17:26:40] menús=5 sin_ranking=0 más_lento=29 ms
+  [17:26:41] menús=5 sin_ranking=0 más_lento=20 ms
+  [17:26:42] menús=5 sin_ranking=0 más_lento=20 ms
+  [17:26:43] menús=5 sin_ranking=0 más_lento=21 ms
+  [17:26:44] menús=5 sin_ranking=0 más_lento=19 ms
+  [17:26:45] menús=5 sin_ranking=0 más_lento=37 ms
+  [17:26:46] menús=5 sin_ranking=0 más_lento=20 ms
+  [17:26:47] menús=5 sin_ranking=0 más_lento=18 ms
+  [17:26:48] menús=5 sin_ranking=0 más_lento=29 ms
+  [17:26:49] menús=5 sin_ranking=0 más_lento=24 ms
+  [17:26:50] menús=5 sin_ranking=0 más_lento=24 ms
+  [17:26:51] menús=5 sin_ranking=0 más_lento=30 ms
+  [17:26:52] menús=5 sin_ranking=0 más_lento=27 ms
+  [17:26:53] menús=5 sin_ranking=0 más_lento=43 ms
+  [17:26:54] menús=5 sin_ranking=0 más_lento=21 ms
+  [17:26:55] menús=5 sin_ranking=0 más_lento=60 ms
+{"menus": 250, "sin_ranking": 2, "lentos_mas_de_500_ms": 2, "p50_ms": 20, "p95_ms": 84, "max_ms": 842}

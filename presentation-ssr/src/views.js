@@ -1,6 +1,8 @@
 const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 
+const { createDiscovery } = require("./discovery");
+
 const VIEW_FILES = {
   menu: "menu.html",
   ingame: "ingame.html",
@@ -11,11 +13,17 @@ const RATINGS_URL = process.env.RATINGS_URL || "http://ratings-service:8000";
 const DATA_TIMEOUT_MS = Number.parseInt(process.env.SSR_DATA_TIMEOUT_MS || "800", 10);
 const HEADERS = ["#", "Jugador", "Puntos", "Partidas", "Victorias"];
 
-// El ranking es público, así que se puede pedir sin la sesión del jugador.
-// Si Ratings no responde a tiempo, el menú se entrega igual, sin ranking.
-async function fetchLeaderboard() {
+const MAX_ATTEMPTS = 2;
+
+const resolveRatings = createDiscovery({
+  registryUrl: process.env.REGISTRY_URL,
+  service: "ratings-service",
+  fallbackUrl: RATINGS_URL,
+});
+
+async function requestLeaderboard(baseUrl) {
   try {
-    const response = await fetch(`${RATINGS_URL}/api/ratings/leaderboard?mode=CLASSIC&limit=10`, {
+    const response = await fetch(`${baseUrl}/api/ratings/leaderboard?mode=CLASSIC&limit=10`, {
       signal: AbortSignal.timeout(DATA_TIMEOUT_MS),
     });
     if (!response.ok) return null;
@@ -24,6 +32,17 @@ async function fetchLeaderboard() {
   } catch {
     return null;
   }
+}
+
+// El ranking es público, así que se puede pedir sin la sesión del jugador.
+// Si una instancia de Ratings falla, se intenta en otra: el registro tarda unos segundos en retirarla.
+// Si ninguna responde a tiempo, el menú se entrega igual, sin ranking.
+async function fetchLeaderboard(resolve = resolveRatings) {
+  for (const baseUrl of (await resolve()).slice(0, MAX_ATTEMPTS)) {
+    const board = await requestLeaderboard(baseUrl);
+    if (board) return board;
+  }
+  return null;
 }
 
 function escapeHtml(value) {
@@ -60,4 +79,4 @@ async function renderPage(page, viewsRoot) {
     .replace("<!--ssr:data-->", dataScript({ leaderboard }));
 }
 
-module.exports = { renderPage, rankingHtml, dataScript, escapeHtml };
+module.exports = { renderPage, fetchLeaderboard, rankingHtml, dataScript, escapeHtml };

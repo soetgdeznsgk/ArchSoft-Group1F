@@ -1,0 +1,15 @@
+# [17:25:50] Instancias de Ratings
+$ docker compose ps --format '{{.Name}} {{.Status}}' ratings-service lobby-manager
+bololo-sdtest-lobby-manager-1 Up 11 minutes (healthy)
+bololo-sdtest-ratings-service-1 Up 11 minutes (healthy)
+bololo-sdtest-ratings-service-2 Up 11 minutes (healthy)
+
+# [17:25:51] Nombre lógico en el DNS de Docker: todas las IP, sin información de salud
+$ docker compose exec -T frontend getent ahostsv4 ratings-service | awk '{print $1}' | sort -u
+10.251.0.131
+10.251.0.132
+
+# [17:25:52] No hay registro de servicios
+$ docker compose config --services | grep -c registry
+0
+

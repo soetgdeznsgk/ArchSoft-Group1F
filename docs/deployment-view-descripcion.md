@@ -72,7 +72,8 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 | `lobby-manager` ×N | «container», réplicas (3 por defecto) | Alojar `bololo_lobby`, una copia por réplica | Redes `services`, `lobby-data` y `messaging`; usuario sin privilegios; solo recibe tráfico de `lobby-lb` | 8000/tcp |
 | `game-logic` | «container» | Alojar `bololo_game` | Redes `services`, `game-data` y `messaging`; usuario sin privilegios | 8081/tcp |
 | `bot-service` | «container» | Alojar `bololo_bots` | Red `services`; usuario sin privilegios | 8090/tcp |
-| `ratings-service` | «container» | Alojar `bololo_ratings` | Redes `services`, `ratings-data` y `messaging`; usuario sin privilegios | 8000/tcp |
+| `registry` | «container» | Alojar el registro de servicios | Red `services` con IP fija 10.251.0.4; solo lectura, `cap_drop: ALL`, sin datos en disco | 8500/tcp (HTTP) y 8600/udp y tcp (DNS), sin publicar |
+| `ratings-service` ×N | «container», réplicas (2 por defecto) | Alojar `bololo_ratings`, una copia por réplica | Redes `services`, `ratings-data` y `messaging`; usuario sin privilegios | 8000/tcp |
 | `rabbitmq-lb` | «container» | Alojar el balanceador del broker | Red `messaging`, alias `rabbitmq` (la URL de los clientes no cambió); solo lectura, `cap_drop: ALL` | 5672 y 15672/tcp, sin publicar |
 | `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` | «container», agrupados en un «cluster» | Alojar cada nodo del broker | Red `messaging`; volumen propio cada uno; secreto `rabbitmq_erlang_cookie` | 5672, 15672, 4369 y 25672/tcp, sin publicar |
 | `auth-postgres`, `postgres`, `ratings-postgres`, `redis` | «container» | Alojar cada uno un almacén de datos | Solo la red de datos de su dueño (`auth-data`, `lobby-data`, `ratings-data`, `game-data`); volumen propio | 5432/tcp (×3), 6379/tcp |
@@ -81,11 +82,12 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 
 | Entorno de ejecución | Nodo | Ejecuta |
 |---|---|---|
-| Docker Engine | Host Docker | Los 19 contenedores (con 3 réplicas del Lobby), sus healthchecks y reinicios |
+| Docker Engine | Host Docker | Los 21 contenedores (con 3 réplicas del Lobby y 2 de Ratings), sus healthchecks y reinicios |
 | Nginx 1.30.5 | `reverse-proxy` | `bololo_reverse_proxy` |
 | Traefik 3.7.14 | `traefik` | `bololo_gat` |
 | Node.js 22.14.0 | `frontend` | `bololo_web_ssr`; aloja los archivos de `bololo_lobby_fe` y `bololo_game_fe` |
-| CPython 3.12 + Uvicorn 0.54.0 | cada réplica de `lobby-manager`, `ratings-service` | `bololo_lobby` (una copia por réplica), `bololo_ratings` |
+| CPython 3.12 + Uvicorn 0.54.0 | cada réplica de `lobby-manager` y de `ratings-service` | `bololo_lobby` y `bololo_ratings` (una copia por réplica) |
+| Consul 1.22.7 | `registry` | `bololo_registry` |
 | Runtime de Go 1.27.2 (binario estático) | `game-logic` | `bololo_game` |
 | Erlang/OTP 27.1.2 | `bot-service` | `bololo_bots` |
 | JVM Temurin JRE 21 | `auth` | `bololo_auth` |
@@ -101,14 +103,14 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 | Internet / LAN | Canal físico | Llevar el tráfico del jugador hasta el host | Externo, no confiable |
 | `public` | Red Docker (bridge) | Recibir el tráfico de los puertos 80 y 443 | Solo `reverse-proxy` |
 | `edge` | Red Docker, `internal: true` | Unir el proxy con el gateway | Solo `reverse-proxy` (10.250.0.2) y `traefik` (10.250.0.3). Sin salida a Internet |
-| `services` | Red Docker, `internal: true`, subred 10.251.0.0/24 | Unir el gateway con los servicios y los servicios entre sí | `traefik` (10.251.0.2), `lobby-lb` (10.251.0.3), `frontend`, `auth`, las réplicas de `lobby-manager`, `game-logic`, `bot-service`, `ratings-service`. Sin datos ni broker |
+| `services` | Red Docker, `internal: true`, subred 10.251.0.0/24 | Unir el gateway con los servicios y los servicios entre sí | `traefik` (10.251.0.2), `lobby-lb` (10.251.0.3), `registry` (10.251.0.4), `frontend`, `auth`, las réplicas de `lobby-manager` y de `ratings-service`, `game-logic`, `bot-service`. Sin datos ni broker |
 | `auth-data` | Red Docker, `internal: true` | Unir `auth` con su base | Solo `auth` y `auth-postgres` |
 | `lobby-data` | Red Docker, `internal: true` | Unir `lobby-manager` con su base | Solo las réplicas de `lobby-manager` y `postgres` |
 | `ratings-data` | Red Docker, `internal: true` | Unir `ratings-service` con su base | Solo `ratings-service` y `ratings-postgres` |
 | `game-data` | Red Docker, `internal: true` | Unir `game-logic` con Redis | Solo `game-logic` y `redis` |
 | `messaging` | Red Docker, `internal: true` | Unir el broker con sus clientes y los nodos del clúster entre sí | Solo `lobby-manager`, `game-logic`, `ratings-service`, `rabbitmq-lb` y `rabbitmq-1..3` |
 | 7 volúmenes con nombre | Almacenamiento | Persistir datos de PostgreSQL, Redis y de cada nodo de RabbitMQ | Disco del host; sobreviven al reinicio de los contenedores |
-| 4 secretos Docker | Almacenamiento | Entregar las llaves RS256 solo a `auth`, `lobby-manager` y `game-logic` | Archivos en `/run/secrets` de cada contenedor |
+| 8 secretos Docker | Almacenamiento | Entregar las llaves RS256 solo a `auth`, `lobby-manager` y `game-logic`; la cookie de Erlang a los nodos de RabbitMQ; y los tokens del registro a `registry`, `lobby-manager` y `ratings-service` | Archivos en `/run/secrets` de cada contenedor |
 
 ## 3. Relaciones
 
@@ -134,7 +136,8 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 | `bololo_lobby_lb` | HAProxy 3.2.28 | `lobby-lb` |
 | `bololo_game` | Go 1.27.2 | `game-logic` |
 | `bololo_bots` | Erlang/OTP 27.1.2 | `bot-service` |
-| `bololo_ratings` | CPython 3.12 + Uvicorn | `ratings-service` |
+| `bololo_ratings` | CPython 3.12 + Uvicorn, en cada réplica | `ratings-service` ×N |
+| `bololo_registry` | Consul 1.22.7 | `registry` |
 | `bololo_mq` | Erlang/OTP 26 + RabbitMQ, en cada nodo | `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` («cluster») |
 | `bololo_mq_lb` | HAProxy 3.2.28 | `rabbitmq-lb` |
 | `bololo_auth_db`, `bololo_lobby_db`, `bololo_ratings_db` | PostgreSQL 16.15 | `auth-postgres`, `postgres`, `ratings-postgres` |
@@ -143,8 +146,8 @@ Son los mismos de la vista C&C y en el diagrama se dibujan **fuera** de la infra
 
 Propiedades de la asignación:
 
-- Cada elemento de software tiene **exactamente un** destino, salvo `bololo_mq` (una réplica en cada nodo del clúster) y `bololo_lobby` (una copia en cada réplica de `lobby-manager`). Un nodo puede alojar varios elementos: `frontend` aloja los dos frontends y `bololo_web_ssr`.
-- Es **estática**: ningún elemento migra de nodo en ejecución. Solo cambia cuántas réplicas de `lobby-manager` corren (`--scale`); `lobby-lb` las encuentra por el DNS de Docker.
+- Cada elemento de software tiene **exactamente un** destino, salvo `bololo_mq` (una réplica en cada nodo del clúster) y `bololo_lobby` y `bololo_ratings` (una copia en cada réplica de `lobby-manager` y `ratings-service`). Un nodo puede alojar varios elementos: `frontend` aloja los dos frontends y `bololo_web_ssr`.
+- Es **estática**: ningún elemento migra de nodo en ejecución. Solo cambia cuántas réplicas de `lobby-manager` y `ratings-service` corren (`--scale`); cada una se anuncia en `registry`, donde las encuentran `lobby-lb` y `frontend`.
 - `bololo_lobby_fe` y `bololo_game_fe` se asignan a `frontend` y no al navegador. El navegador solo descarga sus archivos cuando el jugador abre una página.
 
 ### 3.2 Caminos de comunicación
@@ -155,7 +158,9 @@ Propiedades de la asignación:
 | `reverse-proxy` | `traefik` | `«edge network»` | 1 a 1 |
 | `traefik` | `frontend`, `auth`, `lobby-lb`, `game-logic`, `bot-service`, `ratings-service` | `«services network»` | 1 a 1 cada uno |
 | `lobby-lb` | réplicas de `lobby-manager` | `«services network»` | 1 a N, solo a las réplicas sanas |
-| `frontend` | `ratings-service` | `«services network»` | 1 a 1 |
+| `frontend` | réplicas de `ratings-service` | `«services network»` | 1 a N, solo a las réplicas sanas |
+| `frontend`, `lobby-lb` | `registry` | `«services network»` (consulta HTTP y DNS) | 1 a 1 cada uno |
+| réplicas de `lobby-manager` y `ratings-service` | `registry` | `«services network»` (registro y chequeo de salud) | N a 1 |
 | `bot-service` | `auth`, `lobby-lb`, `game-logic` | `«services network»` | 1 a 1 cada uno |
 | réplicas de `lobby-manager` | `game-logic` | `«services network»` | N a 1 |
 | `game-logic`, réplicas de `lobby-manager`, `ratings-service` | `rabbitmq-lb` (como `rabbitmq`) | `«messaging network»` | 1 a 1 cada uno (N a 1 las réplicas) |
@@ -163,7 +168,7 @@ Propiedades de la asignación:
 | `rabbitmq-1`, `rabbitmq-2`, `rabbitmq-3` | entre sí | `«messaging network»` (distribución Erlang y replicación Raft) | malla completa |
 | `auth` | `auth-postgres` | `«auth-data network»` | 1 a 1 |
 | réplicas de `lobby-manager` | `postgres` | `«lobby-data network»` | N a 1 |
-| `ratings-service` | `ratings-postgres` | `«ratings-data network»` | 1 a 1 |
+| réplicas de `ratings-service` | `ratings-postgres` | `«ratings-data network»` | N a 1 |
 | `game-logic` | `redis` | `«game-data network»` | 1 a 1 |
 | `traefik` | Docker Engine | `«local socket»` | 1 a 1 |
 
@@ -238,6 +243,7 @@ No son patrones estructurales, pero la vista de despliegue muestra dónde quedan
 | Network Segmentation | Escenario 3 | Redes `services`, `*-data` y `messaging`; cada contenedor solo en las redes que necesita |
 | Rate Limiting | Escenario 5 | En el nodo `reverse-proxy`, límites por IP |
 | **Cluster Pattern** (Active/Active, 3 nodos simétricos) | Prototipo 4, confiabilidad 3 ([`p4/cluster.md`](p4/cluster.md)) | «cluster» `rabbitmq-1..3` con colas quorum, y `rabbitmq-lb` delante, en la red `messaging`. Tolera la caída de 1 nodo sin perder mensajes |
+| **Service Discovery** | Prototipo 4, confiabilidad 2 ([`p4/service-discovery.md`](p4/service-discovery.md)) | `registry` (Consul) en la red `services`. Las réplicas de `lobby-manager` y `ratings-service` se registran solas. Una réplica que no contesta sale en 7 a 8 s |
 | **Load Balancer** | Prototipo 4, rendimiento 1 ([`p4/load-balancer.md`](p4/load-balancer.md)) | `lobby-lb` (HAProxy, `leastconn`) delante de las réplicas de `lobby-manager`, en la red `services`. Saca una réplica caída en ~3 s |
 | **Escalamiento horizontal** | Prototipo 4, rendimiento 2 ([`p4/escalamiento-horizontal.md`](p4/escalamiento-horizontal.md)) | `lobby-manager` ×N (`deploy.replicas`, `--scale` en caliente). Los eventos de sala viajan por el fanout `lobby.sse` del clúster RabbitMQ y la presencia queda en `postgres` |
 

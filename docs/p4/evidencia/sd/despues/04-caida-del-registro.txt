@@ -1,0 +1,106 @@
+# [17:54:20] Cinco menús y cinco GET /healthz del Lobby por segundo durante 80 s. A los 10 s cae el registro
+# [17:54:20] y vuelve 45 s después: más que los 30 s que HAProxy conserva una respuesta (hold nx)
+$ docker run --rm -i --network bololo-sdtest_services bololo-sdtest-lobby-manager python - --calentar 10 --segundos 80 --por-segundo 5 < scripts/p4-sd-probe.py
+$ docker run --rm -i --network bololo-sdtest_services bololo-sdtest-lobby-manager python - --url http://lobby-lb:8000/healthz --calentar 10 --segundos 80 --por-segundo 5 < scripts/p4-sd-probe.py
+$ docker kill -s SIGKILL fb7c8ecfe561 >/dev/null && echo registry caído
+registry caído
+
+# [17:55:25] Réplicas del Lobby que sigue usando lobby-lb: 2
+
+$ docker start fb7c8ecfe561 >/dev/null && echo registry arrancado, con el catálogo vacío
+registry arrancado, con el catálogo vacío
+
+# [17:55:28] Tiempo hasta que las 4 réplicas vuelven a registrarse solas
+10.7 s
+# [17:55:39] Registro: ratings-service
+  10.251.0.129:8000 passing
+  10.251.0.132:8000 passing
+# [17:55:39] Registro: lobby-manager
+  10.251.0.130:8000 passing
+  10.251.0.131:8000 passing
+
+# [17:56:02] Réplicas del registro que usa lobby-lb al final: 2
+# [17:56:02] Lobby a través de lobby-lb: resumen
+{"peticiones": 400, "fallidas": 2, "lentos_mas_de_500_ms": 13, "p50_ms": 18, "p95_ms": 226, "max_ms": 3548}
+# [17:56:02] Menús por segundo y resumen
+  [17:54:38] menus=5 sin_ranking=0 más_lento=69 ms
+  [17:54:39] menus=5 sin_ranking=0 más_lento=61 ms
+  [17:54:40] menus=5 sin_ranking=0 más_lento=262 ms
+  [17:54:41] menus=5 sin_ranking=0 más_lento=346 ms
+  [17:54:42] menus=5 sin_ranking=0 más_lento=48 ms
+  [17:54:43] menus=5 sin_ranking=0 más_lento=322 ms
+  [17:54:44] menus=5 sin_ranking=0 más_lento=119 ms
+  [17:54:45] menus=5 sin_ranking=0 más_lento=24 ms
+  [17:54:46] menus=5 sin_ranking=0 más_lento=333 ms
+  [17:54:47] menus=5 sin_ranking=0 más_lento=61 ms
+  [17:54:48] menus=5 sin_ranking=0 más_lento=323 ms
+  [17:54:49] menus=5 sin_ranking=0 más_lento=29 ms
+  [17:54:50] menus=5 sin_ranking=0 más_lento=33 ms
+  [17:54:51] menus=5 sin_ranking=0 más_lento=346 ms
+  [17:54:52] menus=5 sin_ranking=0 más_lento=22 ms
+  [17:54:53] menus=5 sin_ranking=0 más_lento=321 ms
+  [17:54:54] menus=5 sin_ranking=0 más_lento=25 ms
+  [17:54:55] menus=5 sin_ranking=0 más_lento=320 ms
+  [17:54:56] menus=5 sin_ranking=0 más_lento=124 ms
+  [17:54:57] menus=5 sin_ranking=0 más_lento=110 ms
+  [17:54:58] menus=5 sin_ranking=0 más_lento=373 ms
+  [17:54:59] menus=5 sin_ranking=0 más_lento=253 ms
+  [17:55:00] menus=5 sin_ranking=0 más_lento=357 ms
+  [17:55:01] menus=5 sin_ranking=0 más_lento=285 ms
+  [17:55:02] menus=5 sin_ranking=0 más_lento=127 ms
+  [17:55:03] menus=5 sin_ranking=0 más_lento=411 ms
+  [17:55:04] menus=5 sin_ranking=0 más_lento=30 ms
+  [17:55:05] menus=5 sin_ranking=0 más_lento=317 ms
+  [17:55:06] menus=5 sin_ranking=0 más_lento=17 ms
+  [17:55:07] menus=5 sin_ranking=0 más_lento=317 ms
+  [17:55:08] menus=5 sin_ranking=0 más_lento=120 ms
+  [17:55:09] menus=5 sin_ranking=0 más_lento=17 ms
+  [17:55:10] menus=5 sin_ranking=0 más_lento=320 ms
+  [17:55:11] menus=5 sin_ranking=0 más_lento=104 ms
+  [17:55:12] menus=5 sin_ranking=0 más_lento=360 ms
+  [17:55:13] menus=5 sin_ranking=0 más_lento=84 ms
+  [17:55:14] menus=5 sin_ranking=0 más_lento=25 ms
+  [17:55:15] menus=5 sin_ranking=0 más_lento=368 ms
+  [17:55:16] menus=5 sin_ranking=0 más_lento=22 ms
+  [17:55:17] menus=5 sin_ranking=0 más_lento=335 ms
+  [17:55:18] menus=5 sin_ranking=0 más_lento=36 ms
+  [17:55:19] menus=5 sin_ranking=0 más_lento=325 ms
+  [17:55:20] menus=5 sin_ranking=0 más_lento=122 ms
+  [17:55:21] menus=5 sin_ranking=0 más_lento=50 ms
+  [17:55:22] menus=5 sin_ranking=0 más_lento=342 ms
+  [17:55:23] menus=5 sin_ranking=0 más_lento=26 ms
+  [17:55:24] menus=5 sin_ranking=0 más_lento=370 ms
+  [17:55:25] menus=5 sin_ranking=0 más_lento=55 ms
+  [17:55:26] menus=5 sin_ranking=0 más_lento=300 ms
+  [17:55:27] menus=5 sin_ranking=0 más_lento=118 ms
+  [17:55:28] menus=5 sin_ranking=0 más_lento=335 ms
+  [17:55:29] menus=5 sin_ranking=0 más_lento=438 ms
+  [17:55:30] menus=5 sin_ranking=0 más_lento=34 ms
+  [17:55:31] menus=5 sin_ranking=0 más_lento=67 ms
+  [17:55:32] menus=5 sin_ranking=0 más_lento=92 ms
+  [17:55:33] menus=5 sin_ranking=0 más_lento=653 ms
+  [17:55:34] menus=5 sin_ranking=0 más_lento=1004 ms
+  [17:55:35] menus=5 sin_ranking=0 más_lento=3483 ms
+  [17:55:36] menus=5 sin_ranking=0 más_lento=3058 ms
+  [17:55:37] menus=5 sin_ranking=0 más_lento=2402 ms
+  [17:55:38] menus=5 sin_ranking=0 más_lento=1676 ms
+  [17:55:39] menus=5 sin_ranking=0 más_lento=634 ms
+  [17:55:40] menus=5 sin_ranking=0 más_lento=153 ms
+  [17:55:41] menus=5 sin_ranking=0 más_lento=129 ms
+  [17:55:42] menus=5 sin_ranking=0 más_lento=139 ms
+  [17:55:43] menus=5 sin_ranking=0 más_lento=113 ms
+  [17:55:44] menus=5 sin_ranking=0 más_lento=32 ms
+  [17:55:45] menus=5 sin_ranking=0 más_lento=26 ms
+  [17:55:46] menus=5 sin_ranking=0 más_lento=65 ms
+  [17:55:47] menus=5 sin_ranking=0 más_lento=115 ms
+  [17:55:48] menus=5 sin_ranking=0 más_lento=65 ms
+  [17:55:49] menus=5 sin_ranking=0 más_lento=78 ms
+  [17:55:50] menus=5 sin_ranking=0 más_lento=37 ms
+  [17:55:51] menus=5 sin_ranking=0 más_lento=23 ms
+  [17:55:52] menus=5 sin_ranking=0 más_lento=25 ms
+  [17:55:53] menus=5 sin_ranking=0 más_lento=22 ms
+  [17:55:54] menus=5 sin_ranking=0 más_lento=41 ms
+  [17:55:55] menus=5 sin_ranking=0 más_lento=135 ms
+  [17:55:56] menus=5 sin_ranking=0 más_lento=43 ms
+  [17:55:57] menus=5 sin_ranking=0 más_lento=83 ms
+{"menus": 400, "sin_ranking": 0, "lentos_mas_de_500_ms": 28, "p50_ms": 35, "p95_ms": 987, "max_ms": 3483}

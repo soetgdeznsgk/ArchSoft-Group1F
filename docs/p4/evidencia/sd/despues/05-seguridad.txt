@@ -1,0 +1,41 @@
+# [18:07:03] Registrar una réplica falsa de Ratings sin token
+$ echo '{"Name":"ratings-service","ID":"intruso","Address":"10.251.0.200","Port":8000}' | docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}\n' -X PUT http://registry:8500/v1/agent/service/register -d @-"
+403
+
+# [18:07:04] Con el token del Lobby, que solo sirve para lobby-manager
+$ echo '{"Name":"ratings-service","ID":"intruso","Address":"10.251.0.200","Port":8000}' | docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}\n' -X PUT http://registry:8500/v1/agent/service/register -d @- -H X-Consul-Token:\$(cat /run/secrets/registry_lobby)"
+403
+
+# [18:07:05] Control: la misma petición con el token de Ratings sí se acepta (y se borra enseguida)
+$ echo '{"Name":"ratings-service","ID":"intruso","Address":"10.251.0.200","Port":8000}' | docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}\n' -X PUT http://registry:8500/v1/agent/service/register -d @- -H X-Consul-Token:\$(cat /run/secrets/registry_ratings)"
+200
+
+$ docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}\n' -X PUT http://registry:8500/v1/agent/service/deregister/intruso -H X-Consul-Token:\$(cat /run/secrets/registry_ratings)"
+200
+
+# [18:07:06] Leer el catálogo sin token sí está permitido: solo contiene direcciones internas
+$ docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}\n' http://registry:8500/v1/health/service/ratings-service"
+200
+
+# [18:07:06] Cada servicio recibe solo su token
+$ docker compose exec -T lobby-manager ls /run/secrets
+game_private_key
+registry_lobby
+session_public_key
+
+$ docker compose exec -T ratings-service ls /run/secrets
+registry_ratings
+
+# [18:07:06] Solo en la red services, con IP fija y sin puertos publicados
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}={{$v.IPAddress}} {{end}}puertos={{.HostConfig.PortBindings}}' $(docker compose ps -q registry)
+bololo-sdtest_services=10.251.0.4 puertos=map[]
+
+# [18:07:07] Disco de solo lectura, sin capacidades y sin root
+$ docker inspect -f 'read_only={{.HostConfig.ReadonlyRootfs}} cap_drop={{.HostConfig.CapDrop}} security_opt={{.HostConfig.SecurityOpt}} user={{.Config.User}}' $(docker compose ps -q registry)
+read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true] user=100:1000
+
+# [18:07:07] Los tokens no están en variables de entorno
+$ docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $(docker compose ps -q registry lobby-manager ratings-service) | grep -i token | sort -u
+REGISTRY_TOKEN_FILE=/run/secrets/registry_lobby
+REGISTRY_TOKEN_FILE=/run/secrets/registry_ratings
+

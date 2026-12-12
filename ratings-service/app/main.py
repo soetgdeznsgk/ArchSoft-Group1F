@@ -17,6 +17,7 @@ from .api import public
 from .config import Settings
 from .consumer import ResultConsumer
 from .db import create_pool
+from .registry import RegistrySettings, ServiceRegistration
 from .service import RatingsService
 
 
@@ -33,14 +34,20 @@ def create_app(settings: Settings | None = None, consume: bool = True) -> FastAP
         app.state.pool = pool
         app.state.service = service
         app.state.consumer = consumer
-        task = asyncio.create_task(consumer.run()) if consume else None
+        tasks = [asyncio.create_task(consumer.run())] if consume else []
+        registry = RegistrySettings.from_env()
+        registration = ServiceRegistration(registry) if registry else None
+        if registration:
+            tasks.append(asyncio.create_task(registration.run()))
         try:
             yield
         finally:
-            if task:
+            for task in tasks:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+            if registration:
+                await registration.deregister()
             await pool.close()
 
     app = FastAPI(

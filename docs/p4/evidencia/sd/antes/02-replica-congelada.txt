@@ -1,0 +1,43 @@
+# [17:23:17] Un menú cada 5 s durante 140 s; a los 10 s se congela una réplica de Ratings durante 120 s
+$ docker run --rm -i --network bololo-sdtest_services sdtest-before-lobby python - --calentar 10 --segundos 140 --por-segundo 0.2 < scripts/p4-sd-probe.py
+$ docker pause cb0f0135610e >/dev/null && echo ratings-service-1 congelada
+ratings-service-1 congelada
+
+# [17:23:47] El DNS de Docker sigue entregando las dos
+$ docker compose exec -T frontend getent ahostsv4 ratings-service | awk '{print $1}' | sort -u
+10.251.0.131
+10.251.0.132
+
+$ docker unpause cb0f0135610e >/dev/null && echo ratings-service-1 de vuelta
+ratings-service-1 de vuelta
+
+# [17:25:49] Menús pedidos y resumen
+  [17:23:33] menús=1 sin_ranking=0 más_lento=27 ms
+  [17:23:38] menús=1 sin_ranking=0 más_lento=32 ms
+  [17:23:43] menús=1 sin_ranking=1 más_lento=850 ms
+  [17:23:48] menús=1 sin_ranking=1 más_lento=809 ms
+  [17:23:53] menús=1 sin_ranking=1 más_lento=812 ms
+  [17:23:58] menús=1 sin_ranking=1 más_lento=814 ms
+  [17:24:03] menús=1 sin_ranking=0 más_lento=26 ms
+  [17:24:08] menús=1 sin_ranking=0 más_lento=62 ms
+  [17:24:13] menús=1 sin_ranking=1 más_lento=810 ms
+  [17:24:18] menús=1 sin_ranking=0 más_lento=19 ms
+  [17:24:23] menús=1 sin_ranking=0 más_lento=84 ms
+  [17:24:28] menús=1 sin_ranking=1 más_lento=820 ms
+  [17:24:33] menús=1 sin_ranking=1 más_lento=811 ms
+  [17:24:38] menús=1 sin_ranking=1 más_lento=816 ms
+  [17:24:43] menús=1 sin_ranking=1 más_lento=820 ms
+  [17:24:48] menús=1 sin_ranking=0 más_lento=21 ms
+  [17:24:53] menús=1 sin_ranking=1 más_lento=810 ms
+  [17:24:58] menús=1 sin_ranking=1 más_lento=823 ms
+  [17:25:03] menús=1 sin_ranking=1 más_lento=808 ms
+  [17:25:08] menús=1 sin_ranking=0 más_lento=38 ms
+  [17:25:13] menús=1 sin_ranking=1 más_lento=821 ms
+  [17:25:18] menús=1 sin_ranking=0 más_lento=36 ms
+  [17:25:23] menús=1 sin_ranking=0 más_lento=42 ms
+  [17:25:28] menús=1 sin_ranking=1 más_lento=808 ms
+  [17:25:33] menús=1 sin_ranking=0 más_lento=49 ms
+  [17:25:38] menús=1 sin_ranking=1 más_lento=809 ms
+  [17:25:43] menús=1 sin_ranking=0 más_lento=51 ms
+  [17:25:48] menús=1 sin_ranking=0 más_lento=30 ms
+{"menus": 28, "sin_ranking": 15, "lentos_mas_de_500_ms": 15, "p50_ms": 808, "p95_ms": 823, "max_ms": 850}

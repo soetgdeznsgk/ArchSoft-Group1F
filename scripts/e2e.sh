@@ -536,7 +536,7 @@ secrets_of() {
 }
 check "auth solo recibe las claves de sesion" "session_private_key session_public_key " \
   "$(secrets_of auth)"
-check "lobby-manager no recibe la clave privada de sesiones" "game_private_key session_public_key " \
+check "lobby-manager no recibe la clave privada de sesiones" "game_private_key registry_lobby session_public_key " \
   "$(secrets_of lobby-manager)"
 check "game-logic solo recibe la clave publica de partidas" "game_public_key " \
   "$(secrets_of game-logic)"
@@ -600,6 +600,48 @@ check "sin tope de salas: 15 invitados crean 15 salas" '.*"creadas": 15.*' "$pro
 after=$(lobby_stats | awk -F, '$1=="lobby_replicas" && $2 ~ /^lobby[0-9]+$/ && $18=="UP" {print $2, $8}')
 check "el balanceador repartió peticiones a todas las réplicas" "$replicas" \
   "$(join <(sort <<<"$before") <(sort <<<"$after") | awk '$3 > $2' | wc -l | tr -d ' ')"
+section "Service Discovery: registro de servicios (Prototipo 4, docs/p4/service-discovery.md)"
+# Instancias sanas de un servicio según el registro.
+discovered() {
+  docker compose exec -T registry curl -s "http://127.0.0.1:8500/v1/health/service/$1?passing=true" 2>/dev/null |
+    grep -o '"Output":"HTTP GET [^"]*' | wc -l | tr -d ' '
+}
+# PUT de una réplica falsa de Ratings; $1 es la cabecera con el token (vacía: sin token).
+fake_register() {
+  echo '{"Name":"ratings-service","ID":"intruso","Address":"10.251.0.200","Port":8000}' |
+    docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}' -X PUT $1 -d @- http://registry:8500/v1/agent/service/register"
+}
+for svc in lobby-manager ratings-service; do
+  check "el registro entrega todas las réplicas de $svc" "$(docker compose ps -q "$svc" | wc -l | tr -d ' ')" "$(discovered "$svc")"
+done
+check "nadie registra réplicas sin token" "403" "$(fake_register "")"
+check "el token del Lobby no sirve para registrar Ratings" "403" \
+  "$(fake_register '-H X-Consul-Token:$(cat /run/secrets/registry_lobby)')"
+check "registry solo esta en la red services" "bololo-integrado_services " "$(networks_of registry)"
+check "registry conserva la IP fija en services" "10\.251\.0\.4" \
+  "$(docker inspect -f '{{with index .NetworkSettings.Networks "bololo-integrado_services"}}{{.IPAddress}}{{end}}' "$(docker compose ps -q registry)")"
+check "registry corre con disco de solo lectura" "true" \
+  "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$(docker compose ps -q registry)")"
+check "ratings-service solo recibe su token" "registry_ratings " "$(secrets_of ratings-service)"
+frozen=$(docker compose ps -q ratings-service | head -1)
+if [[ $(docker compose ps -q ratings-service | wc -l) -ge 2 ]]; then
+  # La primera consulta de cada réplica recién arrancada puede pasar de los 800 ms que espera frontend.
+  for _ in 1 2 3 4 5 6; do curl -s -o /dev/null --max-time 5 "$BASE_URL/menu/"; done
+  docker pause "$frozen" >/dev/null
+  sleep 12
+  check "una réplica congelada sale del registro" "$(($(docker compose ps -q ratings-service | wc -l) - 1))" "$(discovered ratings-service)"
+  missing=0
+  for _ in 1 2 3 4 5 6; do
+    curl -s --max-time 5 "$BASE_URL/menu/" | grep -q 'El ranking no está disponible' && missing=$((missing + 1))
+  done
+  check "el menú conserva el ranking con una réplica congelada" "0" "$missing"
+  docker unpause "$frozen" >/dev/null
+  sleep 5
+  check "la réplica vuelve sola al registro" "$(docker compose ps -q ratings-service | wc -l | tr -d ' ')" "$(discovered ratings-service)"
+else
+  skip "una réplica congelada sale del registro" "Ratings corre con una sola réplica"
+fi
+
 section "Datos"
 check "redis exige contrasena" "NOAUTH.*" "$(docker compose exec -T redis sh -c 'unset REDISCLI_AUTH; redis-cli ping' 2>&1 | tr -d '\r')"
 check "redis AOF activo" "yes" "$(docker compose exec -T redis redis-cli config get appendonly | tail -1 | tr -d '\r')"
