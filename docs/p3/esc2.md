@@ -161,7 +161,7 @@ sequenceDiagram
 | [`scripts/e2e.sh`](../../scripts/e2e.sh) | Sección nueva "Reverse Proxy (escenario 2)" con 22 comprobaciones; las del canal seguro y de los logs ahora miran `reverse-proxy` |
 | [`scripts/esc2-evidence.sh`](../../scripts/esc2-evidence.sh) (nuevo) | Regenera la evidencia de §7. Detecta solo cuál es el contenedor expuesto, así que sirve igual en las dos fases |
 | `scripts/latency.sh`, `esc1-evidence.sh`, `sniff-channel.sh`, `gen-certs.sh` | Apuntan a `reverse-proxy` en lugar de `traefik` |
-| [`docs/deployment-view.md`](../deployment-view.md), [`docs/p3/esc1.md`](esc1.md) | Vista de despliegue actualizada y nota de que el TLS ya no termina en Traefik |
+| [`docs/deployment-view.md`](../deployment-view.md), [`docs/p3/esc1_tested.md`](esc1_tested.md) | Vista de despliegue actualizada y nota de que el TLS ya no termina en Traefik |
 
 Ningún servicio cambió su código.
 

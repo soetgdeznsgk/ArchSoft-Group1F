@@ -1,0 +1,23 @@
+# 09 · HSTS también en errores del borde (404 propio del proxy) y en redirecciones de los servicios
+$ curl -s --cacert api-gateway/ca/bololo-dev-ca.crt --ssl-revoke-best-effort -o nul -D - https://localhost/no-existe | tr -d '\r' | grep -iE '^(HTTP|strict-transport-security)'
+HTTP/1.1 404 Not Found
+Strict-Transport-Security: max-age=300
+
+# Las redirecciones de FastAPI salen con https:// (X-Forwarded-Proto https desde el borde, §5.4 de esc1)
+$ curl -s --cacert api-gateway/ca/bololo-dev-ca.crt --ssl-revoke-best-effort -o nul -D - https://localhost/api/lobbies | tr -d '\r' | grep -iE '^(HTTP|location)'
+HTTP/1.1 401 Unauthorized
+
+$ curl -s --cacert api-gateway/ca/bololo-dev-ca.crt --ssl-revoke-best-effort -o nul -D - 'https://localhost/api/ratings/leaderboard/?mode=CLASSIC' | tr -d '\r' | grep -iE '^(HTTP|location)'
+HTTP/1.1 307 Temporary Redirect
+Location: https://localhost/api/ratings/leaderboard?mode=CLASSIC
+
+# El :80 redirige a https://$host: el Host lo elige el cliente
+$ curl -s -o nul -D - -H 'Host: evil.example' http://localhost/menu/ | tr -d '\r' | grep -iE '^(HTTP|location)'
+HTTP/1.1 301 Moved Permanently
+Location: https://evil.example/menu/
+
+# El gateway (traefik :8000) y los servicios no son alcanzables desde el host: solo el borde publica puertos
+$ curl -s -o nul -w '%{http_code} exit=%{exitcode}\n' --max-time 3 http://localhost:8000/ ; curl -s -o nul -w '%{http_code} exit=%{exitcode}\n' --max-time 3 http://localhost:8080/
+000 exit=7
+000 exit=7
+

@@ -9,7 +9,7 @@
 | Responsable | ______________________ |
 | Evidencia | [`docs/p4/evidencia/broker/`](evidencia/broker/) |
 | Nota | El patrón **ya está implementado** en el sistema (RabbitMQ con exchange topic, colas *quorum* y DLQ). Este escenario lo identifica, lo documenta y demuestra que el sistema **responde** a un escenario de interoperabilidad, sin agregar lógica nueva |
-| Alcance | Este escenario analiza el broker desde la **interoperabilidad** (cómo cooperan servicios en lenguajes distintos). Su **confiabilidad** (clúster de 3 nodos, tolerancia a la caída de un nodo) se trata aparte en [`cluster.md`](cluster.md); aquí solo se menciona como propiedad que refuerza el intercambio |
+| Alcance | Este escenario analiza el broker desde la **interoperabilidad** (cómo cooperan servicios en lenguajes distintos). Su **confiabilidad** (clúster de 3 nodos, tolerancia a la caída de un nodo) se trata aparte en [`cluster_tested.md`](cluster_tested.md); aquí solo se menciona como propiedad que refuerza el intercambio |
 
 ## Contenido
 
@@ -103,7 +103,7 @@ sequenceDiagram
 
 ### 3.4 Lo que hace robusto el intercambio entre servicios
 
-Propiedades del broker que garantizan que la información llegue y se use bien entre servicios en lenguajes distintos (la tolerancia a fallos del propio broker se analiza en [`cluster.md`](cluster.md)):
+Propiedades del broker que garantizan que la información llegue y se use bien entre servicios en lenguajes distintos (la tolerancia a fallos del propio broker se analiza en [`cluster_tested.md`](cluster_tested.md)):
 
 | Propiedad | Cómo |
 |---|---|

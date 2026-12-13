@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenera la evidencia del escenario de Cluster Pattern (Prototipo 4) en
 # docs/p4/evidencia/cluster/<fase>/. Cada archivo muestra el comando exacto ($ ...) y su salida.
-# Escenario y diseño: docs/p4/cluster.md.
+# Escenario y diseño: docs/p4/cluster_tested.md.
 #
 # Uso: ./scripts/p4-cluster-evidence.sh antes|despues [secciones]
 #   secciones  opcional, por ejemplo "02 06": solo regenera esas (por defecto todas)

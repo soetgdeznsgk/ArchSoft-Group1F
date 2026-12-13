@@ -1,6 +1,6 @@
 """El consumidor de game.ended declara sus colas igual que rabbitmq/topology.json.
 
-bololo_mq es un clúster de 3 nodos con colas quorum (docs/p4/cluster.md). RabbitMQ compara los
+bololo_mq es un clúster de 3 nodos con colas quorum (docs/p4/cluster_tested.md). RabbitMQ compara los
 argumentos de cada redeclaración con los de la cola existente y cierra el canal con
 PRECONDITION_FAILED si difieren, así que el consumidor nunca podría conectarse. Estas pruebas
 no necesitan RabbitMQ: un canal falso registra lo que el consumidor declara.

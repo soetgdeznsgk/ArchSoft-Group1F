@@ -8,6 +8,7 @@
 | Rama | `feature/p3-esc1` (desde `main` @ `fbf1c10`) |
 | Responsable | ______________________ |
 | Evidencia | [`docs/p3/evidencia/esc1/`](evidencia/esc1/) |
+| Revisión | **Probado y revisado** el 12 de diciembre de 2026 sobre `main` @ `ba16418`, con la terminación TLS en `reverse-proxy` (Nginx): 14 pruebas, todas cumplen la medida del escenario. Sin defectos en el canal seguro; 3 hallazgos menores. Ver [§13](#13-revisión-y-pruebas-12-de-diciembre-de-2026) y [`evidencia/esc1/revision/`](evidencia/esc1/revision/) |
 
 > **Actualización (escenario 2).** Desde [`feature/p3-esc2`](esc2.md), la terminación TLS ya no está en Traefik sino en el proxy inverso (`reverse-proxy`, Nginx), que pasa a ser el único punto de entrada. La política no cambia: TLS 1.2/1.3 con ECDHE + AEAD, HTTP/2, HSTS con `HSTS_MAX_AGE`, el 80 solo redirige (`301`/`308`) y sin certificado no arranca. La configuración pasó de `api-gateway/dynamic/secure-channel.yml` (eliminado) a [`reverse-proxy/templates/bololo.conf.template`](../../reverse-proxy/templates/bololo.conf.template); el certificado sigue en `api-gateway/certs/`. Las comprobaciones TLS de `scripts/e2e.sh` siguen pasando sin cambios, y `sniff-channel.sh` y `esc1-evidence.sh` ahora miden en `reverse-proxy`. Este documento y su evidencia describen el estado del escenario 1, cuando el borde era Traefik.
 
@@ -25,6 +26,7 @@
 10. [Cómo usarlo (equipo)](#10-cómo-usarlo-equipo)
 11. [Guion de la demo (3 a 4 minutos)](#11-guion-de-la-demo-3-a-4-minutos)
 12. [Referencias](#12-referencias)
+13. [Revisión y pruebas (12 de diciembre de 2026)](#13-revisión-y-pruebas-12-de-diciembre-de-2026)
 
 ---
 
@@ -349,3 +351,50 @@ Preparación, antes de la clase: los scripts solo existen en esta rama, así que
 - Mozilla, [SSL Configuration Generator](https://ssl-config.mozilla.org/), perfil *Intermediate*.
 - Traefik, [EntryPoints](https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/) (redirecciones, `asDefault`, middlewares por entrypoint) y [File provider](https://doc.traefik.io/traefik/reference/install-configuration/providers/others/file/) (plantillas Go).
 - MDN, [Strict-Transport-Security](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security) y [EventSource](https://developer.mozilla.org/en-US/docs/Web/API/EventSource) (límite de 6 conexiones sin HTTP/2).
+
+## 13. Revisión y pruebas (12 de diciembre de 2026)
+
+### 13.1 Alcance y entorno
+
+Revisión independiente del escenario 1 en el estado actual del sistema. Desde el escenario 2, el canal seguro termina en `reverse-proxy` (Nginx 1.30.5) y no en Traefik, y desde el Prototipo 4 hay balanceadores y un clúster detrás del borde. Por eso la revisión comprueba que la política del escenario se sigue cumpliendo después de todos esos cambios. Se ejecutó el script del escenario sin cambios (`scripts/esc1-evidence.sh despues`) y se agregaron cuatro pruebas que no estaban: falla cerrada con Nginx, cabeceras y redirecciones, tokens en los logs y protección del material criptográfico.
+
+| | |
+|---|---|
+| Código | `main` @ `ba16418`, stack completo levantado con `docker compose up -d --build --wait` (19 contenedores, todos `healthy`) |
+| Entorno | Windows 11 con Docker Desktop 29.6.1, Git Bash con OpenSSL 3.2.4 y curl 8.12.1 (Schannel). La CA local `Bololo Dev CA - Sebas` es la misma de la evidencia original |
+| Evidencia | [`evidencia/esc1/revision/`](evidencia/esc1/revision/): `01` a `07` son la salida del script del escenario; `08` a `11` son pruebas nuevas. Las carpetas `antes/` y `despues/` originales no se modificaron. El `e2e.sh` completo está en [`p4/evidencia/cluster/revision/11-e2e.txt`](../p4/evidencia/cluster/revision/11-e2e.txt) |
+
+### 13.2 Resultados
+
+| # | Prueba | Qué se espera (§3) | Resultado obtenido | ¿Cumple? | Evidencia |
+|---|---|---|---|---|---|
+| S1 | Captura con `tcpdump` del tramo navegador ↔ borde durante el recorrido de un jugador | Contraseña y 3 JWT legibles: 0 / 0 / 0 / 0. Ninguna petición con credenciales legible | **0 / 0 / 0 / 0.** Una sola petición legible: el `GET /` de la primera visita escrita como `http://`, que recibe `301` y no lleva credenciales. 10 paquetes en :80 y 123 en :443 | Sí | [01](evidencia/esc1/revision/01-sniff.txt) |
+| S2 | Puerto 80 | Solo redirige; nada llega a los servicios | `GET` → `301 https://localhost/`; `POST /auth/guest` → `308` sin token en la respuesta; `ws://` → `301` a `https://`, sin *upgrade*. La redirección conserva la ruta y el *query string* | Sí | [02](evidencia/esc1/revision/02-redireccion-hsts.txt), [05](evidencia/esc1/revision/05-websocket.txt) |
+| S3 | HSTS | Cabecera en todas las respuestas HTTPS | `Strict-Transport-Security: max-age=300` en un `200` (`/menu/`) y también en el `404` propio del proxy. No aparece en `http://`, donde el navegador la ignoraría | Sí | [02](evidencia/esc1/revision/02-redireccion-hsts.txt), [09](evidencia/esc1/revision/09-cabeceras-redirecciones.txt) |
+| S4 | Negociación TLS | TLS 1.3 con ECDHE y AEAD, certificado válido sin advertencias | TLS 1.3, `TLS_AES_256_GCM_SHA384`, X25519, ALPN `h2`, firma ECDSA, `Verify return code: 0 (ok)`. Por IP y sin SNI también valida. TLS 1.2 con `ECDHE-ECDSA-AES128-GCM-SHA256` aceptado | Sí | [03](evidencia/esc1/revision/03-tls.txt) |
+| S5 | Negociaciones débiles | Las 5 rechazadas | TLS 1.0 y TLS 1.1: `alert protocol version`. `AES128-SHA`, `ECDHE-ECDSA-AES128-SHA` y `ECDHE-ECDSA-AES256-SHA384`: `alert handshake failure`. **5 de 5** | Sí | [03](evidencia/esc1/revision/03-tls.txt) |
+| S6 | Certificado y CA | ECDSA P-256, 397 días, SAN correctos, CA con restricción de nombres | ECDSA P-256 firmado con `ecdsa-with-SHA256`; vigente del 24-nov-2026 al 26-dic-2027 (397 días); SAN `localhost`, `127.0.0.1`, `::1`; `CA:FALSE`, `serverAuth`. La CA tiene `pathlen:0` y *Name Constraints* críticas. Un certificado falso para `www.google.com` firmado con la clave de la CA da `permitted subtree violation` | Sí | [04](evidencia/esc1/revision/04-certificado.txt), [11](evidencia/esc1/revision/11-material-criptografico.txt) |
+| S7 | `Origin` del WebSocket | Solo `https://localhost` | `https://localhost` → `101`; `http://localhost` → `403`; `https://evil.example` → `403`. `ALLOWED_ORIGINS=https://localhost` en `game-logic` | Sí | [05](evidencia/esc1/revision/05-websocket.txt), [11](evidencia/esc1/revision/11-material-criptografico.txt) |
+| S8 | Superficie expuesta | Solo el borde publica puertos | Solo `reverse-proxy` publica `80` y `443`. Desde el host, `:8000` (Traefik) y `:8080` no responden (`curl` código 7) | Sí | [06](evidencia/esc1/revision/06-puertos.txt), [09](evidencia/esc1/revision/09-cabeceras-redirecciones.txt) |
+| S9 | **Nueva.** Falla cerrada con Nginx | Sin certificado, el borde no arranca | Se probó en un contenedor aparte con la misma imagen y configuración, sin tocar el stack. Con el certificado: `nginx -t` correcto. Con `/certs` vacío: `[emerg] cannot load certificate "/certs/bololo.crt"`, código de salida 1 | Sí | [08](evidencia/esc1/revision/08-falla-cerrado.txt) |
+| S10 | **Nueva.** Tokens en los logs (T12) | Un `?token=` no queda en disco | Se abrió un SSE con un token de sesión de 527 caracteres en la URL. Apariciones del token en los logs: `reverse-proxy` 0, `traefik` 0, `lobby-lb` 0, `lobby-manager` 0 | Sí | [10](evidencia/esc1/revision/10-tokens-en-logs.txt) |
+| S11 | **Nueva.** Redirecciones de los servicios detrás del borde (§5.4) | Siempre a `https://` | `GET /api/ratings/leaderboard/?mode=CLASSIC` → `307 Location: https://localhost/api/ratings/leaderboard?mode=CLASSIC` | Sí | [09](evidencia/esc1/revision/09-cabeceras-redirecciones.txt) |
+| S12 | **Nueva.** Claves fuera de Git y de los contenedores en ejecución (T8) | Claves ignoradas; solo el borde monta el certificado | `git ls-files` solo muestra `api-gateway/certs/README.md`; `bololo.key` y la clave de la CA están en `.gitignore`. `/certs` se monta de solo lectura y solo en `reverse-proxy`, que no tiene la CA. Ningún otro servicio en ejecución monta certificados ni la CA. Ver F2 sobre `init` | Sí | [11](evidencia/esc1/revision/11-material-criptografico.txt) |
+| S13 | Costo de rendimiento (§8.1) | Del orden de §8.1 | Cliente A (curl + OpenSSL en la red `public`, HTTP/2): TCP + TLS **8,65 ms**, conexión nueva completa **11,06 ms**, conexión abierta **0,22 ms** (§8.1: 7,85 / 10,26 / 1,55 ms). Cliente B (curl de Windows con Schannel): 24,70 / 35,09 / 0,48 ms (§8.1: 21,86 / 52,99 / 2,07 ms). El *handshake* sigue costando unos 8 ms una vez por conexión | Sí | [07](evidencia/esc1/revision/07-latencia.txt) |
+| S14 | `scripts/e2e.sh`, sección "Canal seguro" | Todas pasan | **16 de 16.** Sumando todo el script: 218 OK, 2 fallas del escenario 5 (Rate Limiting), sin relación con este, y 1 omitida | Sí | [11-e2e](../p4/evidencia/cluster/revision/11-e2e.txt) |
+
+### 13.3 Hallazgos
+
+| ID | Tipo | Hallazgo | Recomendación |
+|---|---|---|---|
+| F1 | Evidencia desactualizada | [`despues/08-falla-cerrado.txt`](evidencia/esc1/despues/08-falla-cerrado.txt) y la fila "Sin certificado" de §7 muestran `traefik` en `Restarting (1)`. Eso era cierto cuando el TLS estaba en Traefik. `esc1-evidence.sh` no regenera ese archivo y `e2e.sh` no prueba la falla cerrada, así que nada comprobaba que Nginx también falle cerrado. S9 lo comprueba: Nginx no arranca sin el certificado | Usar [`revision/08-falla-cerrado.txt`](evidencia/esc1/revision/08-falla-cerrado.txt) como evidencia vigente y agregar esa prueba a `esc1-evidence.sh` |
+| F2 | Seguridad, bajo | §5.3 dice que la clave de la CA "no se monta en ningún contenedor". Desde que existe el servicio `init` (`bootstrap/`), este monta `./api-gateway` completo con lectura y escritura, incluida `ca/bololo-dev-ca.key`, para generar el certificado en el primer arranque. El riesgo es bajo: `init` corre con `network_mode: none`, termina en segundos y su imagen se construye localmente | Corregir §5.3. Si se quiere cerrar del todo, montar en `init` solo `api-gateway/certs` y generar la CA en el host con `scripts/gen-certs.sh` |
+| F3 | Seguridad, bajo | El servidor del puerto 80 redirige a `https://$host$request_uri`, y `$host` lo elige el cliente. Con `Host: evil.example` responde `301 Location: https://evil.example/menu/`. Un navegador siempre envía el host real, así que un enlace normal no lo explota. Solo importaría con una caché intermedia que guarde la respuesta | Limitar los nombres aceptados con un `map` o un `server_name` explícito, y responder `400` o `444` a los demás. Los hosts de la LAN se agregarían junto con `gen-certs.sh` |
+
+Diferencias sin impacto: TLS 1.3 negocia ahora `TLS_AES_256_GCM_SHA384` en lugar de `TLS_AES_128_GCM_SHA256`. Nginx tiene `ssl_prefer_server_ciphers off` y respeta el orden del cliente, y OpenSSL ofrece primero AES-256; Traefik imponía el suyo. Las dos suites son AEAD con secreto hacia adelante. Las 2 fallas de `e2e.sh` son del escenario 5: el *login* que se envía después de la ráfaga recibió el `401` de Auth y no el `429` del proxy. Probablemente la cuota de 10 por minuto ya había recuperado un turno, así que la prueba depende del tiempo. Las demás comprobaciones de límite de tasa pasan. Quien mantenga ese escenario debería revisarlas.
+
+### 13.4 Veredicto
+
+El patrón Secure Channel se mantiene correcto después de los escenarios 2 a 5 y del Prototipo 4. En la captura no aparece ningún secreto legible, se rechazan las 5 negociaciones débiles, el certificado se valida sin advertencias y la CA no sirve contra dominios reales. HSTS está activo, el puerto 80 solo redirige, el WebSocket rechaza orígenes `http://` y el borde no arranca sin certificado. El hallazgo F1 es de evidencia, y F2 y F3 son de riesgo bajo. Ninguno exige cambiar la arquitectura.
+
+Pruebas reproducibles: `./scripts/esc1-evidence.sh despues` (archivos 01 a 07) y los comandos que aparecen en cada archivo de `evidencia/esc1/revision/`.

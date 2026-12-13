@@ -1,4 +1,4 @@
-"""Sonda de disponibilidad del broker (Prototipo 4, Cluster Pattern: docs/p4/cluster.md).
+"""Sonda de disponibilidad del broker (Prototipo 4, Cluster Pattern: docs/p4/cluster_tested.md).
 
 Mide lo que ven los clientes de bololo_mq mientras un nodo de RabbitMQ cae:
 

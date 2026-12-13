@@ -1,0 +1,40 @@
+# [23:33:53] El nodo que cayó vuelve al clúster sin intervención manual
+$ docker compose ps --format '{{.Service}}\t{{.Status}}' rabbitmq-lb rabbitmq-1 rabbitmq-2 rabbitmq-3
+rabbitmq-1	Up About a minute (healthy)
+rabbitmq-2	Up 5 minutes (healthy)
+rabbitmq-3	Up 15 seconds (healthy)
+rabbitmq-lb	Up 3 minutes (healthy)
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q cluster_status | sed -n '/Running Nodes/,/Versions/p'
+Running Nodes
+
+rabbit@rabbitmq-1
+rabbit@rabbitmq-2
+rabbit@rabbitmq-3
+
+Versions
+
+# [23:33:54] Cada cola quorum vuelve a tener sus 3 réplicas en línea
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type leader members online
+name	type	leader	members	online
+lobby.sse.94eb5589c061.1366cc	classic			
+ratings.game-finished.dead	quorum	rabbit@rabbitmq-1	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.game-ended	quorum	rabbit@rabbitmq-1	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.sse.29b14103475b.d1f3bc	classic			
+lobby.game-ended.dead	quorum	rabbit@rabbitmq-1	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]
+ratings.game-finished	quorum	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.sse.783eb8c212b8.d41131	classic			
+
+# [23:33:56] Estado Raft de una cola: los 3 miembros con el mismo índice de commit (réplicas al día)
+# columnas: nodo, estado Raft, membresía, último índice del log, último escrito, último aplicado, índice de commit, índice del snapshot, término, versión
+$ docker compose exec -T rabbitmq-1 rabbitmq-queues -q quorum_status lobby.game-ended --formatter table --no-table-headers
+rabbit@rabbitmq-1	leader	voter	30	30	30	30	18	3	3
+rabbit@rabbitmq-2	follower	voter	30	30	30	30	undefined	3	3
+rabbit@rabbitmq-3	follower	voter	30	30	30	30	28	3	3
+
+# [23:33:57] El balanceador vuelve a enviar conexiones al nodo
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 UP (conexiones activas: 4)
+  rabbitmq-2 UP (conexiones activas: 4)
+  rabbitmq-3 UP (conexiones activas: 0)
+

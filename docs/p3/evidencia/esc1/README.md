@@ -1,6 +1,6 @@
 # Evidencia · Escenario 1 (Secure Channel)
 
-Salidas de comandos del 14 de noviembre de 2026. Cada archivo muestra el comando (`$ ...`) y su salida. El análisis está en [`../../esc1.md` §7](../../esc1.md#7-evidencia-antes-y-después).
+Salidas de comandos del 14 de noviembre de 2026. Cada archivo muestra el comando (`$ ...`) y su salida. El análisis está en [`../../esc1_tested.md` §7](../../esc1_tested.md#7-evidencia-antes-y-después).
 
 | Carpeta | Stack | Cómo se regenera |
 |---|---|---|

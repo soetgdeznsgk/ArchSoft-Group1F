@@ -30,4 +30,4 @@ Un label nuevo no basta para publicar una ruta: también tiene que estar en la l
 
 `forwardedHeaders.trustedIPs` solo incluye la IP fija del proxy (`10.250.0.2`). Por eso Traefik conserva el `X-Forwarded-Proto: https` que pone el proxy y los servicios generan redirecciones a `https://`. Si la cabecera llega desde cualquier otro origen, Traefik la reemplaza.
 
-Diseño del escenario: [`docs/p3/esc2.md`](../docs/p3/esc2.md). El canal seguro está en el proxy: [`docs/p3/esc1.md`](../docs/p3/esc1.md).
+Diseño del escenario: [`docs/p3/esc2.md`](../docs/p3/esc2.md). El canal seguro está en el proxy: [`docs/p3/esc1_tested.md`](../docs/p3/esc1_tested.md).

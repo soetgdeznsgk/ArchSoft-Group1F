@@ -147,7 +147,7 @@ Nginx, Traefik, PostgreSQL y RabbitMQ no fueron el primer límite en ningún cas
 
 | Patrón | Medición | Costo |
 |---|---|---|
-| Secure Channel (escenario 1) | Antes y después de TLS, 200 peticiones ([esc1.md, §8](esc1.md)) | ≈ +7 ms por conexión nueva (*handshake*) y ≈ +0,2 ms por petición en una conexión abierta |
+| Secure Channel (escenario 1) | Antes y después de TLS, 200 peticiones ([esc1_tested.md, §8](esc1_tested.md)) | ≈ +7 ms por conexión nueva (*handshake*) y ≈ +0,2 ms por petición en una conexión abierta |
 | Reverse Proxy (escenario 2) | Medición pareja, 12 corridas alternadas ([esc2.md, §8](esc2.md)) | +1,7 ms por conexión nueva y +0,6 ms por petición, dentro del ruido entre corridas |
 | Rate limiting (escenario 5) | No medido | Pendiente: el escenario no está implementado |
 

@@ -1,6 +1,6 @@
 # Evidencia · Escenario de confiabilidad 3 (Cluster Pattern)
 
-Salidas de comandos del 2 de diciembre de 2026. Cada archivo muestra el comando (`$ ...`) y su salida. El análisis está en [`../../cluster.md` §7](../../cluster.md#7-evidencia-antes-y-después).
+Salidas de comandos del 2 de diciembre de 2026. Cada archivo muestra el comando (`$ ...`) y su salida. El análisis está en [`../../cluster_tested.md` §7](../../cluster_tested.md#7-evidencia-antes-y-después).
 
 | Carpeta | Stack | Cómo se regenera |
 |---|---|---|
@@ -30,4 +30,4 @@ Ninguno de estos cambios toca el broker ni los clientes. Con Docker Engine o Doc
 | `06-sin-mayoria.txt` (despues) | Con 2 de 3 nodos caídos, el que queda se pausa, `/healthz` da `503` y el publicador no obtiene confirmación. Al volver los nodos, el clúster se recupera solo |
 | `07-e2e.txt` (despues) | `scripts/e2e.sh` completo, con la sección "Cluster Pattern" |
 
-Las 18 fallas de `07-e2e.txt` aparecen también en `antes/04-e2e.txt` y vienen del entorno: 6 esperan los puertos 80 y 443, y 12 son de *rate limiting*, porque con Podman rootless el atacante no tiene IP propia frente al proxy. Están explicadas en `cluster.md` §7.6.
+Las 18 fallas de `07-e2e.txt` aparecen también en `antes/04-e2e.txt` y vienen del entorno: 6 esperan los puertos 80 y 443, y 12 son de *rate limiting*, porque con Podman rootless el atacante no tiene IP propia frente al proxy. Están explicadas en `cluster_tested.md` §7.6.

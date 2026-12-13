@@ -1,0 +1,15 @@
+# 10 · Un token de sesión que viaja en ?token= (SSE) no queda en los logs del borde ni del gateway
+token obtenido: 527 caracteres; sala l_04bc389e5d2f
+
+$ docker compose logs reverse-proxy | grep -c <token>
+0
+
+$ docker compose logs traefik | grep -c <token>
+0
+
+$ docker compose logs lobby-lb | grep -c <token>
+0
+
+$ docker compose logs lobby-manager | grep -c <token>
+0
+

@@ -53,7 +53,7 @@ else
   echo "Certificado TLS: ya existe"
 fi
 
-# Cookie de Erlang del clúster de RabbitMQ (docs/p4/cluster.md): 64 caracteres hexadecimales
+# Cookie de Erlang del clúster de RabbitMQ (docs/p4/cluster_tested.md): 64 caracteres hexadecimales
 # aleatorios. Los tres nodos la reciben como Docker secret; quien no la tenga no puede unirse
 # al clúster ni administrarlo con rabbitmqctl. Sin salto de línea final y solo para el dueño.
 if missing "$COOKIE"; then

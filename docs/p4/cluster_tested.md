@@ -8,6 +8,7 @@
 | Rama | `feature/p4-cluster` (desde `main` @ `5abf04c`) |
 | Responsable | ______________________ |
 | Evidencia | [`docs/p4/evidencia/cluster/`](evidencia/cluster/) |
+| Revisión | **Probado y revisado** el 12 de diciembre de 2026 sobre `main` @ `ba16418`: 11 pruebas, todas cumplen la medida del escenario. Sin defectos en la implementación del clúster; 6 hallazgos menores en scripts, documentación y operación. Ver [§13](#13-revisión-y-pruebas-12-de-diciembre-de-2026) y [`evidencia/cluster/revision/`](evidencia/cluster/revision/) |
 
 ## Contenido
 
@@ -23,6 +24,7 @@
 10. [Cómo usarlo (equipo)](#10-cómo-usarlo-equipo)
 11. [Guion de la demo (3 a 4 minutos)](#11-guion-de-la-demo-3-a-4-minutos)
 12. [Referencias](#12-referencias)
+13. [Revisión y pruebas (12 de diciembre de 2026)](#13-revisión-y-pruebas-12-de-diciembre-de-2026)
 
 ---
 
@@ -256,3 +258,52 @@ docker compose exec rabbitmq-lb wget -qO- 'http://127.0.0.1:8404/stats;csv'   # 
 - Bass, Clements y Kazman, *Software Architecture in Practice*, 4.ª ed., cap. 4: tácticas de disponibilidad.
 - RabbitMQ 3.13: [Clustering Guide](https://www.rabbitmq.com/docs/3.13/clustering), [Cluster Formation and Peer Discovery](https://www.rabbitmq.com/docs/3.13/cluster-formation), [Quorum Queues](https://www.rabbitmq.com/docs/3.13/quorum-queues), [Partition Handling](https://www.rabbitmq.com/docs/3.13/partitions).
 - HAProxy 3.2: [Configuration Manual](https://docs.haproxy.org/3.2/configuration.html) (`resolvers`, `on-marked-down`, `monitor-uri`).
+
+## 13. Revisión y pruebas (12 de diciembre de 2026)
+
+### 13.1 Alcance y entorno
+
+Revisión independiente del escenario, hecha después de integrar en `main` el Load Balancer y el escalamiento horizontal del Lobby (3 réplicas de `lobby-manager` que también usan el broker por el fanout `lobby.sse`). Se ejecutó el script del escenario sin cambios (`scripts/p4-cluster-evidence.sh despues`) y se agregaron cuatro pruebas que no estaban: caída de un seguidor, mantenimiento planificado, reinicio completo del clúster y las pruebas unitarias de la topología.
+
+| | |
+|---|---|
+| Código | `main` @ `ba16418`, stack completo levantado con `docker compose up -d --build --wait` (19 contenedores, todos `healthy`) |
+| Entorno | Windows 11 con Docker Desktop 29.6.1 (motor Linux en WSL2) y Git Bash. La evidencia original (§7) se tomó en Linux con Podman rootless, así que esta revisión también prueba el escenario en otra plataforma |
+| Evidencia | [`evidencia/cluster/revision/`](evidencia/cluster/revision/): `01` a `06` son la salida del script del escenario; `07` a `10` son pruebas nuevas; `11` es `e2e.sh` completo y `12` son los logs del Lobby durante las caídas. La carpeta `despues/` original no se modificó |
+
+### 13.2 Resultados
+
+| # | Prueba | Qué se espera (§2) | Resultado obtenido | ¿Cumple? | Evidencia |
+|---|---|---|---|---|---|
+| R1 | Topología | 3 nodos en un clúster, 4 colas quorum con 3 réplicas, balanceador con 3 nodos `UP` | 3 nodos en `Running Nodes`, sin particiones; las 4 colas `quorum` con 3 miembros en línea; HAProxy con los 3 nodos `UP` y conexiones repartidas (2, 2 y 3) | Sí | [01](evidencia/cluster/revision/01-topologia.txt) |
+| R2 | Caída abrupta (`SIGKILL`) del nodo que tiene el líder de la cola **y** la conexión del publicador, con 20 mensajes/s | 0 perdidos, 0 duplicados, menos de 5 s sin servicio | 1 412 confirmados y 1 412 recibidos; **0 perdidos, 0 duplicados**; **4,07 s** sin confirmaciones ni entregas. Líder nuevo en `rabbitmq-2` con 2 réplicas en línea; el publicador reconectó a `rabbitmq-3` | Sí | [02](evidencia/cluster/revision/02-caida-nodo.txt) |
+| R3 | Fin de partida con el líder de `lobby.game-ended` caído | `game.ended` confirmado al primer intento, sala `CLOSED` y puntaje en Ratings | Confirmado al **1.er intento (0,1 s)**; sala `CLOSED`; puntaje **1016**; el jugador lo ve en **1,6 s** (§7.2: 2,2 s) | Sí | [03](evidencia/cluster/revision/03-flujo-resultado.txt) |
+| R4 | Reincorporación del nodo caído | Vuelve solo al clúster, réplicas al día | Vuelve a `Running Nodes` sin intervención; las 4 colas con 3 réplicas; `quorum_status` con el mismo índice de commit (**30**) en los 3 miembros; HAProxy lo marca `UP` | Sí | [04](evidencia/cluster/revision/04-reincorporacion.txt) |
+| R5 | Seguridad del Prototipo 3 | Sin puertos publicados, solo red `messaging`, cookie como secreto, balanceador endurecido | Ningún contenedor del broker publica puertos; los 4 solo en `messaging`; `frontend` no resuelve `rabbitmq` ni los nodos; la cookie no está en variables de entorno, queda `400` del usuario `rabbitmq` y solo la montan los nodos; `rabbitmq-lb` con disco de solo lectura, `cap_drop: ALL`, `no-new-privileges`, uid 99. `/api/rabbitmq/` y `/stats` en el borde: **404** (verificado a mano, ver H1) | Sí | [05](evidencia/cluster/revision/05-seguridad.txt) |
+| R6 | Límite: 2 de 3 nodos caídos | El nodo en minoría se pausa y no confirma nada | `rabbitmq-1` se pausa (`check_running` falla), HAProxy marca los 3 `DOWN`, `/healthz` responde **503** y el publicador falla los 3 intentos. Al volver los nodos, el clúster se rearma con las 4 colas y 0 mensajes | Sí | [06](evidencia/cluster/revision/06-sin-mayoria.txt) |
+| R7 | **Nueva.** Caída de un seguidor (no lidera la cola de prueba ni tiene conexiones de la sonda) | Ningún corte | 899 / 899, 0 perdidos, 0 reconexiones; el hueco máximo fue **0,17 s**, la cadencia normal de la sonda | Sí | [07](evidencia/cluster/revision/07-caida-seguidor.txt) |
+| R8 | **Nueva.** Mantenimiento planificado: parada ordenada (`docker compose stop`) del nodo líder, que también tenía el publicador y el consumidor | Sin pérdida, corte corto | 888 / 888, 0 perdidos, 0 duplicados; hueco máximo **0,72 s**. Tras la parada, la cola ya tenía líder nuevo en `rabbitmq-2` con 2 réplicas en línea | Sí | [08](evidencia/cluster/revision/08-mantenimiento.txt) |
+| R9 | **Nueva.** Reinicio completo: `SIGKILL` a los 3 nodos a la vez con 500 mensajes persistentes confirmados en una cola quorum | Ningún mensaje confirmado se pierde | El clúster vuelve a estar sano en **25 s**; la cola conserva **500 / 500**, en orden y sin duplicados; `lobby.game-ended` vuelve a tener 3 consumidores y `ratings.game-finished` 1, sin reiniciar los servicios | Sí | [09](evidencia/cluster/revision/09-reinicio-completo.txt) |
+| R10 | **Nueva.** Pruebas unitarias de la topología (`test_broker_topology.py`) | Los consumidores declaran colas quorum con los mismos argumentos que `topology.json` | `lobby-manager`: 3 pasan; `ratings-service`: 2 pasan | Sí | [10](evidencia/cluster/revision/10-pruebas-unitarias.txt) |
+| R11 | `scripts/e2e.sh` completo | Las 17 comprobaciones del clúster pasan | **218 OK, 2 fallas, 1 omitida.** Las 17 del clúster pasan. Las 2 fallas son del escenario 5 (Rate Limiting: "el 429 es del proxy" y "el 429 trae Retry-After") y no tocan el broker. La omitida es la simulación de fin de partida, que requiere `DEMO_MODE` | Sí | [11](evidencia/cluster/revision/11-e2e.txt) |
+
+### 13.3 Hallazgos
+
+Ninguno cambia el veredicto. Se ordenan por importancia.
+
+| ID | Tipo | Hallazgo | Recomendación |
+|---|---|---|---|
+| H1 | Script | En Git Bash (Windows), la sección 05 de `p4-cluster-evidence.sh` imprime `000` para `/api/rabbitmq/` y `/stats`. Con `MSYS_NO_PATHCONV=1`, el `curl` nativo no puede abrir `-o /dev/null` y sale con código 23. Es el mismo problema que `e2e.sh` y `esc1-evidence.sh` ya resuelven con `NULL_DEV`. Verificado a mano: las dos rutas responden `404` | Copiar el envoltorio `curl()` con `NULL_DEV` de `esc1-evidence.sh` |
+| H2 | Script | La sección 03 usa `bc`, que Git Bash no trae, para imprimir el tiempo hasta que el jugador ve el resultado. En esta revisión se usó un reemplazo de `bc` hecho con `awk` | Calcular la resta con `awk` o con `printf` de bash |
+| H3 | Configuración | Al primer arranque, los **4 líderes** de las colas quedan en `rabbitmq-1` ([01](evidencia/cluster/revision/01-topologia.txt)), aunque `cluster.conf` tiene `queue_leader_locator = balanced`. La topología se importa cuando la semilla todavía está sola, así que `balanced` no tiene entre quién repartir. §3.2 dice que los nodos "lideran colas distintas", y eso solo es cierto después de una caída. No afecta la disponibilidad: si cae `rabbitmq-1`, las 4 colas eligen líder nuevo, como en R2 | Ejecutar `rabbitmq-queues rebalance quorum` cuando el clúster tenga los 3 nodos (por ejemplo, al final de `cluster-entrypoint.sh` en `rabbitmq-3`), o ajustar §3.2 |
+| H4 | Operación | Las conexiones no se reequilibran cuando un nodo vuelve. `leastconn` solo reparte conexiones nuevas, y los clientes mantienen las suyas. Después de R4, `rabbitmq-3` volvió con 0 conexiones; después de R6, las 8 conexiones de los servicios quedaron en `rabbitmq-1`. Los tres nodos siguen aceptando clientes, pero la carga se concentra hasta que algún cliente reconecte | Documentarlo en §9. Si hace falta, reiniciar un cliente o limitar la vida de las conexiones del lado de HAProxy |
+| H5 | Interacción con el Load Balancer | Las colas `lobby.sse.<réplica>` del escalamiento horizontal son clásicas, exclusivas y no replicadas, y es a propósito. Cuando cae el nodo que las aloja, el primer reintento de `connect_robust` falla con `RESOURCE_LOCKED` porque la cola todavía figura tomada por la conexión muerta. El siguiente reintento, 5 s después, funciona. Mientras tanto, esa réplica no recibe los eventos SSE de las otras. `on_reconnect` reenvía la foto de cada sala, así que los clientes se ponen al día solos. Se vio en R3 y en R7: en R7 el nodo "seguidor" alojaba dos de estas colas. El archivo [12](evidencia/cluster/revision/12-logs-lobby-sse.txt) tiene los logs de R7, porque `e2e.sh` recreó las réplicas y se perdieron los de R3. Al terminar, las 3 colas `lobby.sse` tenían su consumidor. §1 habla de "las 4 colas" y no menciona estas | Mencionarlo en §1 y §9. Opcional: usar un nombre de cola nuevo en cada reconexión |
+| H6 | Medición | El corte de 4,07 s de R2 sale igual al de la corrida original. Su mayor parte es el tiempo de espera de la propia sonda (`OP_TIMEOUT_S = 3`): el publicador espera la confirmación hasta agotar ese tiempo y solo entonces reconecta. Con la parada ordenada (R8) el corte es de 0,72 s, y si cae un seguidor (R7) no hay corte. La medida "menos de 5 s" se cumple, pero depende del tiempo de espera del cliente. Game Logic usa sus propios tiempos | En §7.1, atribuir el corte también al tiempo de espera del cliente, además de la detección, la reconexión y Raft |
+
+Otras diferencias con el texto, sin impacto: el primer arranque de un clúster nuevo tardó unos 2 minutos en Docker Desktop, y un reinicio completo con volúmenes tardó 25 s (§5 dice 70 s). Las cifras de §6.1 (16 servicios) son anteriores al Load Balancer: hoy son 17 servicios y 19 contenedores.
+
+### 13.4 Veredicto
+
+El Cluster Pattern está bien implementado. Con el líder caído no se perdió ni se duplicó ningún mensaje, el corte se mantuvo por debajo de 5 s, el resultado de una partida llegó al primer intento y el nodo se reincorporó con sus réplicas al día. El clúster se pausa sin mayoría y conserva los mensajes confirmados aunque se reinicien los 3 nodos a la vez. Los controles de seguridad del Prototipo 3 se mantienen. Los hallazgos H1 y H2 afectan solo la ejecución del script en Windows; H3 a H6 piden aclarar la documentación y no requieren cambios en la arquitectura.
+
+Pruebas reproducibles: `./scripts/p4-cluster-evidence.sh despues` (secciones 01 a 06) y los comandos que aparecen al inicio de cada archivo de `evidencia/cluster/revision/`.

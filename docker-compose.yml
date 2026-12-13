@@ -365,7 +365,7 @@ services:
       start_period: 20s
       start_interval: 2s
 
-  # Cluster Pattern (Prototipo 4, docs/p4/cluster.md): bololo_mq corre en un clúster
+  # Cluster Pattern (Prototipo 4, docs/p4/cluster_tested.md): bololo_mq corre en un clúster
   # Active/Active de 3 nodos RabbitMQ simétricos (rabbitmq-1..3) con colas quorum, que
   # replican cada mensaje en la mayoría de los nodos antes de confirmarlo. rabbitmq-lb es
   # el balanceador (HAProxy) frente al clúster y responde al nombre "rabbitmq" en la red
