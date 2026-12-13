@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net" agent="Kiro" version="24.7.17">
   <diagram id="bololo-deployment-view" name="Deployment View">
-    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4120" pageHeight="2620" math="0" shadow="0">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4120" pageHeight="2680" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -24,14 +24,11 @@
         <mxCell id="swGat" value="&lt;b&gt;bololo_gat&lt;/b&gt;&lt;br&gt;API Gateway&lt;br&gt;Traefik configuration&lt;br&gt;traefik.yml + Docker labels" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="960" y="100" width="225" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="swLobbyFe" value="&lt;b&gt;bololo_lobby_fe&lt;/b&gt;&lt;br&gt;JavaScript&lt;br&gt;p5.js 1.10.0&lt;br&gt;p5.sound 1.0.1" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1205" y="100" width="135" height="130" as="geometry" />
+        <mxCell id="swWeb" value="&lt;b&gt;bololo_web_ssr&lt;/b&gt;&lt;br&gt;Presentation (SSR)&lt;br&gt;JavaScript on Node.js&lt;br&gt;pages, p5.js bundles&lt;br&gt;no runtime deps" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1195" y="100" width="180" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="swGameFe" value="&lt;b&gt;bololo_game_fe&lt;/b&gt;&lt;br&gt;JavaScript&lt;br&gt;p5.js 1.10.0" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1350" y="100" width="135" height="130" as="geometry" />
-        </mxCell>
-        <mxCell id="swWeb" value="&lt;b&gt;bololo_web_ssr&lt;/b&gt;&lt;br&gt;JavaScript&lt;br&gt;(Node.js)&lt;br&gt;no runtime deps" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1495" y="100" width="140" height="130" as="geometry" />
+        <mxCell id="swRatingsRead" value="&lt;b&gt;bololo_ratings_read&lt;/b&gt;&lt;br&gt;Read side of Ratings&lt;br&gt;leaderboard and profiles&lt;br&gt;read-only queries on the&lt;br&gt;replica of bololo_ratings_db" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1425" y="100" width="220" height="130" as="geometry" />
         </mxCell>
         <mxCell id="swRatings" value="&lt;b&gt;bololo_ratings&lt;/b&gt;&lt;br&gt;Python 3.12&lt;br&gt;FastAPI 0.143.0 · asyncpg 0.32.0&lt;br&gt;aio-pika 10.2.1" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1650" y="100" width="260" height="130" as="geometry" />
@@ -96,10 +93,10 @@
           <mxGeometry x="1200" y="425" width="440" height="70" as="geometry" />
         </mxCell>
         <mxCell id="netRatingsData" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#EAF5E4;strokeColor=#548235;" vertex="1" parent="1">
-          <mxGeometry x="1630" y="900" width="300" height="310" as="geometry" />
+          <mxGeometry x="1430" y="900" width="500" height="340" as="geometry" />
         </mxCell>
-        <mxCell id="netRatingsDataLabel" value="&lt;b&gt;NETWORK: ratings-data&lt;/b&gt;&lt;br&gt;&lt;i&gt;internal: true&lt;/i&gt; · ratings-service + ratings-postgres" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontColor=#385723;" vertex="1" parent="1">
-          <mxGeometry x="1640" y="905" width="200" height="40" as="geometry" />
+        <mxCell id="netRatingsDataLabel" value="&lt;b&gt;NETWORK: ratings-data&lt;/b&gt; · &lt;i&gt;internal: true&lt;/i&gt;&lt;br&gt;ratings-service, ratings-read, ratings-postgres (primary), ratings-postgres-replica" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontColor=#385723;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="1203" width="480" height="34" as="geometry" />
         </mxCell>
         <mxCell id="netMessaging" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=8 4;fillColor=#FFF5E6;strokeColor=#D79B00;" vertex="1" parent="1">
           <mxGeometry x="1945" y="900" width="470" height="590" as="geometry" />
@@ -152,11 +149,18 @@
           <mxGeometry x="480" y="1510" width="280" height="170" as="geometry" />
         </mxCell>
         <!-- CONTAINERS + EXECUTION ENVIRONMENTS · app row -->
-        <mxCell id="nodeFrontend" value="«container» &lt;b&gt;frontend&lt;/b&gt;&lt;br&gt;image node:22.14.0-alpine&lt;br&gt;build presentation-ssr/Dockerfile&lt;br&gt;&lt;b&gt;networks: services&lt;/b&gt;&lt;br&gt;port 3000/tcp · not mapped&lt;br&gt;user app&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=10;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
-          <mxGeometry x="1250" y="560" width="260" height="300" as="geometry" />
+        <mxCell id="nodeFrontend" value="«container» &lt;b&gt;frontend&lt;/b&gt;&lt;br&gt;image node:22.14.0-alpine&lt;br&gt;build presentation-ssr/&lt;br&gt;Dockerfile&lt;br&gt;&lt;b&gt;networks: services&lt;/b&gt;&lt;br&gt;port 3000/tcp · not mapped&lt;br&gt;user app&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=9;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="560" width="170" height="300" as="geometry" />
         </mxCell>
-        <mxCell id="exFrontend" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Node.js 22.14.0&lt;/b&gt; (V8)&lt;br&gt;Alpine Linux&lt;br&gt;node server.js&lt;br&gt;static bundles in /app/public" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1265" y="598" width="230" height="128" as="geometry" />
+        <mxCell id="exFrontend" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;Node.js 22.14.0&lt;/b&gt; (V8)&lt;br&gt;Alpine Linux&lt;br&gt;node server.js&lt;br&gt;static files in /app/public" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1208" y="598" width="154" height="118" as="geometry" />
+        </mxCell>
+        <!-- RATINGS READ SIDE (Replication pattern, P4): services + ratings-data -->
+        <mxCell id="nodeRatingsRead" value="«container» &lt;b&gt;ratings-read&lt;/b&gt;&lt;br&gt;image python:3.12-slim&lt;br&gt;&lt;b&gt;networks: services,&lt;br&gt;ratings-data&lt;/b&gt;&lt;br&gt;port 8000/tcp · not mapped&lt;br&gt;user nobody&lt;br&gt;read-only DB user&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=9;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="560" width="190" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="exRatingsRead" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;CPython 3.12&lt;/b&gt; (Debian slim)&lt;br&gt;&lt;b&gt;Uvicorn&lt;/b&gt; ASGI server" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1448" y="598" width="174" height="118" as="geometry" />
         </mxCell>
         <mxCell id="nodeRatings" value="«container» &lt;b&gt;ratings-service&lt;/b&gt;&lt;br&gt;image python:3.12-slim&lt;br&gt;build ./ratings-service&lt;br&gt;&lt;b&gt;networks: services, ratings-data,&lt;br&gt;messaging&lt;/b&gt;&lt;br&gt;port 8000/tcp · not mapped&lt;br&gt;user nobody&lt;br&gt;healthcheck GET /healthz" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#C9DAF8;strokeColor=#2F5597;fontSize=10;verticalAlign=bottom;spacingBottom=8;" vertex="1" parent="1">
           <mxGeometry x="1650" y="560" width="260" height="300" as="geometry" />
@@ -203,14 +207,24 @@
           <mxGeometry x="3665" y="598" width="230" height="128" as="geometry" />
         </mxCell>
         <!-- CONTAINERS + EXECUTION ENVIRONMENTS · data row, volumes -->
-        <mxCell id="nodeRatingsPg" value="«container» &lt;b&gt;ratings-postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: ratings-data&lt;/b&gt;&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1650" y="960" width="260" height="230" as="geometry" />
+        <mxCell id="nodeRatingsPg" value="«container» &lt;b&gt;ratings-postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: ratings-data&lt;/b&gt;&lt;br&gt;&lt;b&gt;primary&lt;/b&gt; (read-write)&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="960" width="230" height="230" as="geometry" />
         </mxCell>
-        <mxCell id="exRatingsPg" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;PostgreSQL 16.15&lt;/b&gt; server" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1665" y="1068" width="230" height="108" as="geometry" />
+        <mxCell id="exRatingsPg" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;PostgreSQL 16.15&lt;/b&gt; server&lt;br&gt;primary · streams WAL&lt;br&gt;to the replica" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1692" y="1068" width="206" height="108" as="geometry" />
         </mxCell>
         <mxCell id="volRatings" value="«volume»&lt;br&gt;&lt;b&gt;ratings-pg-data&lt;/b&gt;&lt;br&gt;/var/lib/postgresql/data" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
-          <mxGeometry x="1798" y="1542" width="120" height="110" as="geometry" />
+          <mxGeometry x="1804" y="1542" width="120" height="110" as="geometry" />
+        </mxCell>
+        <!-- RATINGS DB REPLICA (Replication pattern, P4): hot standby, read-only -->
+        <mxCell id="nodeRatingsReplica" value="«container»&lt;br&gt;&lt;b&gt;ratings-postgres-replica&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: ratings-data&lt;/b&gt;&lt;br&gt;&lt;b&gt;hot standby&lt;/b&gt; (read-only)&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=6;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="960" width="170" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="exRatingsReplica" value="«executionEnvironment»&lt;br&gt;&lt;b&gt;PostgreSQL 16.15&lt;/b&gt;&lt;br&gt;hot_standby = on&lt;br&gt;streaming replication" style="verticalAlign=middle;align=left;spacingLeft=8;spacingRight=14;shape=cube;size=8;direction=south;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#595959;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="1084" width="150" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="volRatingsReplica" value="«volume»&lt;br&gt;&lt;b&gt;ratings-pg-replica-data&lt;/b&gt;&lt;br&gt;/var/lib/postgresql/data" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=8;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#BF9000;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="1542" width="160" height="110" as="geometry" />
         </mxCell>
         <mxCell id="nodePg" value="«container» &lt;b&gt;postgres&lt;/b&gt;&lt;br&gt;image postgres:16.15-alpine&lt;br&gt;&lt;b&gt;networks: lobby-data&lt;/b&gt;&lt;br&gt;port 5432/tcp · not mapped&lt;br&gt;healthcheck pg_isready" style="verticalAlign=top;align=left;spacingTop=8;spacingLeft=8;spacingRight=16;shape=cube;size=12;direction=south;html=1;whiteSpace=wrap;fillColor=#D5E8D4;strokeColor=#548235;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2450" y="960" width="260" height="230" as="geometry" />
@@ -240,8 +254,11 @@
           <mxGeometry x="3798" y="1542" width="120" height="110" as="geometry" />
         </mxCell>
         <!-- SOFTWARE ELEMENTS · bottom band -->
-        <mxCell id="swRatingsDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_ratings_db&lt;/b&gt;&lt;br&gt;database bololo_ratings" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1635" y="1790" width="200" height="120" as="geometry" />
+        <mxCell id="swRatingsDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_ratings_db&lt;/b&gt;&lt;br&gt;database bololo_ratings&lt;br&gt;primary + read-only replica (replication)" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1450" y="1790" width="350" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="swDns" value="&lt;b&gt;Docker DNS&lt;/b&gt;&lt;br&gt;Service discovery&lt;br&gt;embedded DNS server 127.0.0.11&lt;br&gt;resolves service names and the IPs&lt;br&gt;of every replica, per network" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="790" y="1790" width="250" height="125" as="geometry" />
         </mxCell>
         <mxCell id="swLobbyDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_lobby_db&lt;/b&gt;&lt;br&gt;database bololo" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2435" y="1790" width="200" height="120" as="geometry" />
@@ -252,10 +269,10 @@
         <mxCell id="swAuthDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_auth_db&lt;/b&gt;&lt;br&gt;database bololo_auth" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="3635" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="swCompose" value="«deployment spec»&lt;br&gt;&lt;b&gt;docker-compose.yml + .env&lt;/b&gt;&lt;br&gt;17 services · 8 networks&lt;br&gt;7 volumes · 5 secrets&lt;br&gt;(secrets/jwt/*.pem, RS256;&lt;br&gt;secrets/rabbitmq/erlang.cookie)" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
+        <mxCell id="swCompose" value="«deployment spec»&lt;br&gt;&lt;b&gt;docker-compose.yml + .env&lt;/b&gt;&lt;br&gt;19 services · 8 networks&lt;br&gt;8 volumes · 5 secrets&lt;br&gt;(secrets/jwt/*.pem, RS256;&lt;br&gt;secrets/rabbitmq/erlang.cookie)" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="500" y="1790" width="240" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="bandBottom" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · data stores of the C&amp;C view and deployment specification" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
+        <mxCell id="bandBottom" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · data stores of the C&amp;C view, Docker DNS (service discovery) and deployment specification" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
           <mxGeometry x="20" y="1925" width="900" height="28" as="geometry" />
         </mxCell>
         <!-- ALLOCATION · «deployed_in» (software element → execution environment) -->
@@ -320,22 +337,13 @@
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="dLobbyFe" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5926;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.913;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swLobbyFe" target="exFrontend">
+        <mxCell id="dWeb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swWeb" target="exFrontend">
           <mxGeometry x="-0.7011" relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="dGameFe" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.3333;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.4348;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swGameFe" target="exFrontend">
-          <mxGeometry x="-0.7011" relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="dWeb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.1087;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swWeb" target="exFrontend">
-          <mxGeometry x="-0.3521" relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="1565" y="262" />
-              <mxPoint x="1470" y="262" />
-            </Array>
+        <mxCell id="dRatingsRead" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsRead" target="exRatingsRead">
+          <mxGeometry x="-0.5" relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
@@ -369,8 +377,22 @@
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="dRatingsDb" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsDb" target="exRatingsPg">
+        <mxCell id="dRatingsDb" value="«deployed_in»&lt;br&gt;primary" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.8714;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.6957;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsDb" target="exRatingsPg">
           <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dRatingsDbReplica" value="«deployed_in»&lt;br&gt;read-only replica" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.3714;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.2;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsDb" target="exRatingsReplica">
+          <mxGeometry x="-0.7904" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dDns" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.2143;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swDns" target="nodeDocker">
+          <mxGeometry x="-0.3" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="915" y="1745" />
+              <mxPoint x="700" y="1745" />
+            </Array>
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
@@ -491,7 +513,7 @@
           </mxGeometry>
         </mxCell>
         <!-- COMMUNICATION PATHS · «services» and «messaging network» paths -->
-        <mxCell id="pWebRatings" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeFrontend" target="nodeRatings">
+        <mxCell id="pWebRatings" value="«services&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1F4E79;strokeWidth=2;fontSize=10;fontColor=#1F4E79;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.2667;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.2667;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;fontSize=9;" edge="1" parent="1" source="nodeFrontend" target="nodeRatingsRead">
           <mxGeometry x="0.0000" relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
@@ -559,8 +581,23 @@
           </mxGeometry>
         </mxCell>
         <!-- COMMUNICATION PATHS · «<store>-data network» to the data containers -->
-        <mxCell id="pRatingsDb" value="«ratings-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.45;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatings" target="nodeRatingsPg">
+        <mxCell id="pRatingsDb" value="«ratings-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.45;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5087;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatings" target="nodeRatingsPg">
           <mxGeometry x="0.5400" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <!-- COMMUNICATION PATHS · read side of Ratings and replication (P4, Replication pattern) -->
+        <mxCell id="pReadReplica" value="«ratings-data&lt;br&gt;network»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=10;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatingsRead" target="nodeRatingsReplica">
+          <mxGeometry x="0.3" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pReplication" value="«ratings-data network»&lt;br&gt;replication" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#548235;strokeWidth=2;fontSize=9;fontColor=#385723;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0;exitY=0.1176;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.913;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatingsReplica" target="nodeRatingsPg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1600" y="935" />
+              <mxPoint x="1700" y="935" />
+            </Array>
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
@@ -608,6 +645,34 @@
           <mxGeometry x="0.0000" relative="1" as="geometry">
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="m5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;dashed=1;strokeWidth=1.5;strokeColor=#BF9000;fontSize=9;fontColor=#7F6000;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.8824;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeRatingsReplica" target="volRatingsReplica">
+          <mxGeometry x="0.0000" relative="1" as="geometry">
+            <mxPoint x="0" y="0" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <!-- COMMUNICATION PATHS · «embedded DNS»: balancers → Docker Engine DNS (Service Discovery, P4) -->
+        <mxCell id="pDnsLobbyLb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;exitX=1;exitY=0.3947;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8235;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeLobbyLb" target="nodeDocker">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2780" y="1697" />
+              <mxPoint x="1080" y="1697" />
+              <mxPoint x="1080" y="1650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pDnsMqLb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;exitX=0.8333;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8235;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeMqLb" target="nodeDocker">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2408" y="1080" />
+              <mxPoint x="2408" y="1697" />
+              <mxPoint x="1080" y="1697" />
+              <mxPoint x="1080" y="1650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lblDns" value="«embedded DNS» · 127.0.0.11 · service discovery: lobby-lb finds the lobby-manager replicas, rabbitmq-lb re-resolves the broker nodes" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;fontSize=9;fontColor=#404040;spacingLeft=4;" vertex="1" parent="1">
+          <mxGeometry x="1130" y="1688" width="640" height="18" as="geometry" />
         </mxCell>
         <!-- KEY -->
         <mxCell id="legend" value="&lt;b&gt;KEY (notation)&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=13;fillColor=#FFFFFF;strokeColor=#000000;" vertex="1" parent="1">
@@ -772,12 +837,21 @@
         <mxCell id="lgE7Txt" value="storage mount (named volume)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="640" y="2345" width="370" height="20" as="geometry" />
         </mxCell>
+        <mxCell id="lgE8" value="«embedded DNS»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="530" y="2390" as="sourcePoint" />
+            <mxPoint x="630" y="2390" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lgE8Txt" value="&lt;b&gt;communication path&lt;/b&gt; to Docker's embedded DNS (127.0.0.11), used for service discovery" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="640" y="2380" width="370" height="20" as="geometry" />
+        </mxCell>
         <mxCell id="lgNote" value="A &lt;b&gt;communication path&lt;/b&gt; joins two nodes that exchange data at runtime. It is labelled only with the channel it uses (as «internet» / «intranet» in Bass et al.). The protocol, the direction and the content of each interaction are defined by the connectors of the C&amp;C view. Every path inside the host joins one container to one container (1 to 1). A container drawn across two zones is attached to both networks; its &lt;i&gt;networks:&lt;/i&gt; line lists every attachment." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="530" y="2385" width="470" height="120" as="geometry" />
+          <mxGeometry x="530" y="2415" width="470" height="120" as="geometry" />
         </mxCell>
         <!-- PORT MAPPING TABLE -->
-        <mxCell id="portTable" value="&lt;div style=&quot;font-size:13px;font-weight:bold;margin-bottom:4px&quot;&gt;PORT MAPPING (host port → container port)&lt;/div&gt;&lt;table border=&quot;1&quot; cellpadding=&quot;2&quot; style=&quot;border-collapse:collapse;width:100%;font-size:10px;&quot;&gt;&lt;tr style=&quot;background:#D9D9D9;font-weight:bold&quot;&gt;&lt;td&gt;Container&lt;/td&gt;&lt;td&gt;Container port&lt;/td&gt;&lt;td&gt;Host port&lt;/td&gt;&lt;td&gt;Docker networks&lt;/td&gt;&lt;td&gt;Note&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;80/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;80&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;redirects to 443&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;443/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;443&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;TLS 1.2 / 1.3, HTTP/2, certificate from certs/&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;edge, services&lt;/td&gt;&lt;td&gt;entryPoint web&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ping, healthcheck only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;frontend&lt;/td&gt;&lt;td&gt;3000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services (10.251.0.3)&lt;/td&gt;&lt;td&gt;HTTP, balanced to the lobby-manager replicas&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-manager ×N&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, lobby-data, messaging&lt;/td&gt;&lt;td&gt;reached through lobby-lb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;game-logic&lt;/td&gt;&lt;td&gt;8081/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, game-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;bot-service&lt;/td&gt;&lt;td&gt;8090/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-service&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb (alias rabbitmq)&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP, balanced to the 3 nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management API of any node&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP (reached through rabbitmq-lb)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management UI&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;4369, 25672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;epmd and Erlang distribution between nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;lobby-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;redis&lt;/td&gt;&lt;td&gt;6379/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;game-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div style=&quot;font-size:10px;margin-top:6px&quot;&gt;— = not mapped to the host. Only reverse-proxy has &lt;i&gt;ports:&lt;/i&gt; in docker-compose.yml. Every network except public has &lt;i&gt;internal: true&lt;/i&gt;, so Docker cannot map their ports to the host.&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;strokeColor=#000000;fillColor=#FFFFFF;spacing=8;overflow=fill;" vertex="1" parent="1">
-          <mxGeometry x="1050" y="1980" width="3050" height="600" as="geometry" />
+        <mxCell id="portTable" value="&lt;div style=&quot;font-size:13px;font-weight:bold;margin-bottom:4px&quot;&gt;PORT MAPPING (host port → container port)&lt;/div&gt;&lt;table border=&quot;1&quot; cellpadding=&quot;2&quot; style=&quot;border-collapse:collapse;width:100%;font-size:10px;&quot;&gt;&lt;tr style=&quot;background:#D9D9D9;font-weight:bold&quot;&gt;&lt;td&gt;Container&lt;/td&gt;&lt;td&gt;Container port&lt;/td&gt;&lt;td&gt;Host port&lt;/td&gt;&lt;td&gt;Docker networks&lt;/td&gt;&lt;td&gt;Note&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;80/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;80&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;redirects to 443&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;443/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;443&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;TLS 1.2 / 1.3, HTTP/2, certificate from certs/&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;edge, services&lt;/td&gt;&lt;td&gt;entryPoint web&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ping, healthcheck only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;frontend&lt;/td&gt;&lt;td&gt;3000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services (10.251.0.3)&lt;/td&gt;&lt;td&gt;HTTP, balanced to the lobby-manager replicas&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-manager ×N&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, lobby-data, messaging&lt;/td&gt;&lt;td&gt;reached through lobby-lb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;game-logic&lt;/td&gt;&lt;td&gt;8081/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, game-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;bot-service&lt;/td&gt;&lt;td&gt;8090/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-service&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data, messaging&lt;/td&gt;&lt;td&gt;writes ratings (primary)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-read&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data&lt;/td&gt;&lt;td&gt;read-only queries for frontend (replica)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb (alias rabbitmq)&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP, balanced to the 3 nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management API of any node&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP (reached through rabbitmq-lb)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management UI&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;4369, 25672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;epmd and Erlang distribution between nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;lobby-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;primary (read-write)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres-replica&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;hot standby (read-only), streaming replication from ratings-postgres&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;redis&lt;/td&gt;&lt;td&gt;6379/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;game-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div style=&quot;font-size:10px;margin-top:6px&quot;&gt;— = not mapped to the host. Only reverse-proxy has &lt;i&gt;ports:&lt;/i&gt; in docker-compose.yml. Every network except public has &lt;i&gt;internal: true&lt;/i&gt;, so Docker cannot map their ports to the host.&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;strokeColor=#000000;fillColor=#FFFFFF;spacing=8;overflow=fill;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="1980" width="3050" height="650" as="geometry" />
         </mxCell>
         <mxCell id="dMq" value="«deployed_in»&lt;br&gt;×3, one replica&lt;br&gt;per node" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="swMq" target="clusterMq">
           <mxGeometry relative="1" as="geometry" x="0.62">

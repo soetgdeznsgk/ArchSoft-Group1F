@@ -196,6 +196,13 @@ const GAME_KEY = "bololo.game";
 // Modos de juego del Lobby y la pantalla que abre cada uno.
 const MODE_LABELS = { CLASSIC: "Clásico (4 jugadores)", CHAMELEON: "Camaleón (2 a 4 jugadores)" };
 const GAME_PAGES = { CLASSIC: "/ingame/", CHAMELEON: "/chameleon/" };
+const CHAMELEON_WALK_FRAMES = [
+  "assets/camaleon-camina-1.png",
+  "assets/camaleon-camina-2.png",
+  "assets/camaleon-camina-3.png",
+  "assets/camaleon-camina-4.png",
+];
+const CHAMELEON_FRAME_INTERVAL_MS = 140;
 
 let session = null;
 let lobbyEvents = null;
@@ -204,6 +211,12 @@ let rankingPanel = null;
 let rankingButton = null;
 let rankingMessageTimeout = null;
 let lobbyModeSelect = null;
+let modeChameleonWalker = null;
+let modeChameleonSprites = [];
+let modeChameleonFrame = 0;
+let modeChameleonFrameTimer = null;
+let modeChameleonVisible = false;
+let gameNavigationPending = false;
 
 async function api(method, path, body) {
   const headers = { "Content-Type": "application/json" };
@@ -298,6 +311,7 @@ function enterLobbyPreview() {
   MENUSTATE = "LOBBY_PREVIEW";
   menuContainer.html("");
   menuContainer.addClass("lobby-preview");
+  createModeChameleonWalker();
 
   const previousBackButton = document.querySelector(".back-image-button");
   if (previousBackButton) previousBackButton.remove();
@@ -529,8 +543,72 @@ async function joinLobby(request) {
 function updateModeCards(mode) {
   const classic = document.getElementById("classic-mode-card");
   const chameleon = document.getElementById("chameleon-mode-card");
-  if (classic) classic.classList.toggle("selected", mode === "CLASSIC");
-  if (chameleon) chameleon.classList.toggle("selected", mode === "CHAMELEON");
+  if (classic) {
+    const selected = mode === "CLASSIC";
+    classic.classList.toggle("selected", selected);
+    classic.setAttribute("aria-pressed", String(selected));
+    classic.dataset.stateLabel = selected ? "◆ Seleccionado" : "◇ Disponible";
+  }
+  if (chameleon) {
+    const selected = mode === "CHAMELEON";
+    chameleon.classList.toggle("selected", selected);
+    chameleon.setAttribute("aria-pressed", String(selected));
+    chameleon.dataset.stateLabel = selected ? "◆ Seleccionado" : "◇ Disponible";
+  }
+  updateModeChameleonWalker(mode);
+}
+
+function createModeChameleonWalker() {
+  if (modeChameleonFrameTimer !== null) {
+    window.clearInterval(modeChameleonFrameTimer);
+    modeChameleonFrameTimer = null;
+  }
+  modeChameleonWalker?.remove();
+
+  modeChameleonWalker = document.createElement("div");
+  modeChameleonWalker.className = "lobby-chameleon-walker";
+  modeChameleonWalker.setAttribute("aria-hidden", "true");
+
+  modeChameleonSprites = CHAMELEON_WALK_FRAMES.map((src, index) => {
+    const sprite = document.createElement("img");
+    sprite.src = src;
+    sprite.alt = "";
+    sprite.draggable = false;
+    sprite.classList.toggle("is-active", index === 0);
+    modeChameleonWalker.append(sprite);
+    return sprite;
+  });
+  document.body.append(modeChameleonWalker);
+  modeChameleonFrame = 0;
+  modeChameleonVisible = false;
+}
+
+function updateModeChameleonWalker(mode) {
+  if (!modeChameleonWalker) return;
+  const visible = mode === "CHAMELEON";
+  modeChameleonWalker.classList.toggle("is-visible", visible);
+  if (visible === modeChameleonVisible) return;
+
+  modeChameleonVisible = visible;
+  if (modeChameleonFrameTimer !== null) {
+    window.clearInterval(modeChameleonFrameTimer);
+    modeChameleonFrameTimer = null;
+  }
+  if (!visible) {
+    modeChameleonFrame = 0;
+    modeChameleonSprites.forEach((sprite, index) =>
+      sprite.classList.toggle("is-active", index === modeChameleonFrame)
+    );
+    return;
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  modeChameleonFrameTimer = window.setInterval(() => {
+    modeChameleonFrame = (modeChameleonFrame + 1) % CHAMELEON_WALK_FRAMES.length;
+    modeChameleonSprites.forEach((sprite, index) =>
+      sprite.classList.toggle("is-active", index === modeChameleonFrame)
+    );
+  }, CHAMELEON_FRAME_INTERVAL_MS);
 }
 
 function openLobbyEvents(lobbyId) {
@@ -598,7 +676,30 @@ async function startGame() {
   }
 }
 
-function goToGame(game) {
+async function playChameleonStartSound() {
+  // El aviso de inicio de partida es independiente del control global de sonido.
+  const audio = new Audio("assets/modocamaleon.mp3");
+  audio.preload = "auto";
+  const playback = new Promise((resolve, reject) => {
+    audio.addEventListener("ended", resolve, { once: true });
+    audio.addEventListener("pause", resolve, { once: true });
+    audio.addEventListener("error", () => reject(new Error("No se pudo cargar el audio.")), { once: true });
+  });
+
+  try {
+    await Promise.all([audio.play(), playback]);
+  } catch (error) {
+    console.error("No se pudo reproducir el sonido de inicio del modo Camaleón.", error);
+    showStatus("No se pudo reproducir el sonido de inicio; se abrirá la partida.");
+  } finally {
+    activeAudios.delete(audio);
+    audio.pause();
+  }
+}
+
+async function goToGame(game) {
+  if (gameNavigationPending) return;
+  gameNavigationPending = true;
   if (lobbyEvents) lobbyEvents.close();
   const mode = game.mode || (currentLobby && currentLobby.mode) || "CLASSIC";
   sessionStorage.setItem(
@@ -612,6 +713,7 @@ function goToGame(game) {
       players: currentLobby ? currentLobby.players : [],
     })
   );
+  if (mode === "CHAMELEON") await playChameleonStartSound();
   window.location.href = GAME_PAGES[mode] || GAME_PAGES.CLASSIC;
 }
 

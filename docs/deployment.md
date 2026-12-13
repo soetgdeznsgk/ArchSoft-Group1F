@@ -108,7 +108,7 @@ Puertos que **no** se publican ni se enrutan: `8081` de Go, `/internal/*`, `5432
 
 ## 4. Contrato de rutas
 
-Una ruta es pública solo si está en la lista del proxy inverso ([`reverse-proxy/README.md`](../reverse-proxy/README.md)) **y** tiene un router en Traefik, que decide a qué servicio va. Todo entra por el puerto 443 (HTTPS) del proxy; el 80 solo redirige a `https://` con la misma ruta ([escenario 1](p3/esc1.md)). Cualquier otra ruta recibe `404` en el proxy sin llegar al gateway ([escenario 2](p3/esc2.md)).
+Una ruta es pública solo si está en la lista del proxy inverso ([`reverse-proxy/README.md`](../reverse-proxy/README.md)) **y** tiene un router en Traefik, que decide a qué servicio va. Todo entra por el puerto 443 (HTTPS) del proxy; el 80 solo redirige a `https://` con la misma ruta ([escenario 1](p3/esc1_tested.md)). Cualquier otra ruta recibe `404` en el proxy sin llegar al gateway ([escenario 2](p3/esc2.md)).
 
 | Ruta pública | Destino | Router Traefik | Implementa |
 |---|---|---|---|
@@ -130,7 +130,7 @@ Archivos: [`api-gateway/traefik.yml`](../api-gateway/traefik.yml) (configuració
 
 | Aspecto | Configuración | Por qué |
 |---|---|---|
-| Entrada | Un solo `entryPoints.web` en `:8000`, sin publicar, que solo recibe al proxy por la red `edge`. Confía en `X-Forwarded-*` solo desde `10.250.0.2` | Desde el escenario 2, TLS, HSTS y la redirección del 80 están en el proxy inverso ([escenario 1](p3/esc1.md), [escenario 2](p3/esc2.md)) |
+| Entrada | Un solo `entryPoints.web` en `:8000`, sin publicar, que solo recibe al proxy por la red `edge`. Confía en `X-Forwarded-*` solo desde `10.250.0.2` | Desde el escenario 2, TLS, HSTS y la redirección del 80 están en el proxy inverso ([escenario 1](p3/esc1_tested.md), [escenario 2](p3/esc2.md)) |
 | Descubrimiento | Provider Docker con `exposedByDefault: false` | Solo se publica lo que tenga `traefik.enable=true`; las bases nunca quedan expuestas por accidente |
 | WebSocket y SSE | `respondingTimeouts.readTimeout: 0`, `writeTimeout: 0` | En v3 `readTimeout` vale 60 s por defecto y cortaría una partida; `writeTimeout` distinto de 0 cortaría el stream SSE |
 | Conexiones inactivas | `idleTimeout: 180s` | Valor por defecto; solo afecta keep-alive entre peticiones, no a un WebSocket abierto |
@@ -257,11 +257,11 @@ docker compose ps
 
 `up` crea e inicia todos los servicios del archivo Compose; `-d` los deja ejecutándose en segundo plano; `--build` construye las imágenes del proyecto; `--wait` espera a que los servicios estén en estado `running` o `healthy`. En `docker compose ps`, los servicios con healthcheck deben aparecer como `healthy`.
 
-El primer comando hace falta una sola vez por equipo: algunas versiones de Docker (visto en la 29 sobre Linux) no crean un contenedor si el archivo de uno de sus secretos todavía no existe, y fallan con `bind source path does not exist` antes de que `init` alcance a correr. El servicio `init` ([`bootstrap/`](../bootstrap/)) corre antes que los demás y, si faltan, genera el certificado del borde (`api-gateway/certs/`, con `scripts/gen-certs.sh`) las claves de los JWT (`secrets/jwt/`, con `scripts/gen-jwt-keys.sh`) y la cookie de Erlang del clúster de RabbitMQ (`secrets/rabbitmq/erlang.cookie`, Prototipo 4: [`p4/cluster.md`](p4/cluster.md)), además de los tokens del registro de servicios (`secrets/registry/`, [`p4/service-discovery.md`](p4/service-discovery.md)). Si ya existen no los toca. También borra las carpetas vacías que Docker deja en su lugar cuando el stack se arrancó alguna vez sin ellos (error `is a directory`). Ver su salida: `docker compose logs init`.
+El primer comando hace falta una sola vez por equipo: algunas versiones de Docker (visto en la 29 sobre Linux) no crean un contenedor si el archivo de uno de sus secretos todavía no existe, y fallan con `bind source path does not exist` antes de que `init` alcance a correr. El servicio `init` ([`bootstrap/`](../bootstrap/)) corre antes que los demás y, si faltan, genera el certificado del borde (`api-gateway/certs/`, con `scripts/gen-certs.sh`) las claves de los JWT (`secrets/jwt/`, con `scripts/gen-jwt-keys.sh`) y la cookie de Erlang del clúster de RabbitMQ (`secrets/rabbitmq/erlang.cookie`, Prototipo 4: [`p4/cluster_tested.md`](p4/cluster_tested.md)), además de los tokens del registro de servicios (`secrets/registry/`, [`p4/service-discovery.md`](p4/service-discovery.md)). Si ya existen no los toca. También borra las carpetas vacías que Docker deja en su lugar cuando el stack se arrancó alguna vez sin ellos (error `is a directory`). Ver su salida: `docker compose logs init`.
 
 `gen-jwt-keys.sh` crea en `secrets/jwt/` (no versionada) un par RSA para las sesiones, que firma Auth, y otro para las partidas, que firma el Lobby. Compose monta en cada contenedor solo las claves que necesita.
 
-Lo único manual es confiar una vez en la CA local, para que el navegador no muestre advertencias. En Windows (PowerShell): `certutil -user -addstore Root api-gateway\ca\bololo-dev-ca.crt`. En Git Bash o macOS: `./scripts/gen-certs.sh --trust` y luego `docker compose restart reverse-proxy`. Detalles en [p3/esc1.md §10](p3/esc1.md#10-cómo-usarlo-equipo).
+Lo único manual es confiar una vez en la CA local, para que el navegador no muestre advertencias. En Windows (PowerShell): `certutil -user -addstore Root api-gateway\ca\bololo-dev-ca.crt`. En Git Bash o macOS: `./scripts/gen-certs.sh --trust` y luego `docker compose restart reverse-proxy`. Detalles en [p3/esc1_tested.md §10](p3/esc1_tested.md#10-cómo-usarlo-equipo).
 
 Abrir `https://localhost` en el navegador (`http://localhost` redirige ahí). La dirección lleva al menú de ingreso. Para una partida se necesitan cuatro jugadores, cada uno en una pestaña o navegador distinto y con un nombre diferente.
 
@@ -331,7 +331,7 @@ El script detecta si `game-logic` es el servicio real consultando `GET http://ga
 
 Resultado el 12 de octubre de 2026 sobre `main` (`d026fb8`), con `game-logic` como relleno: **44 OK, 0 fallas, 3 omitidas**.
 
-Variables opcionales: `BASE_URL` (por defecto `https://localhost`), `CA_CERT` (`api-gateway/ca/bololo-dev-ca.crt`, con la que se valida el certificado), `WAIT_TIMEOUT` (300 s) y `P5_PATH` (`/libraries/p5.min.js`; cambia cuando se separen los frontends). Desde el escenario 1 el script también comprueba el canal seguro: redirección de 80 a 443, HSTS, TLS 1.3 y HTTP/2, rechazo de TLS 1.0/1.1 y de suites débiles ([p3/esc1.md](p3/esc1.md)).
+Variables opcionales: `BASE_URL` (por defecto `https://localhost`), `CA_CERT` (`api-gateway/ca/bololo-dev-ca.crt`, con la que se valida el certificado), `WAIT_TIMEOUT` (300 s) y `P5_PATH` (`/libraries/p5.min.js`; cambia cuando se separen los frontends). Desde el escenario 1 el script también comprueba el canal seguro: redirección de 80 a 443, HSTS, TLS 1.3 y HTTP/2, rechazo de TLS 1.0/1.1 y de suites débiles ([p3/esc1_tested.md](p3/esc1_tested.md)).
 
 ## 12. Pendientes para los otros componentes
 
@@ -384,7 +384,7 @@ Lo que el despliegue necesita de cada equipo para reemplazar los rellenos. Cuand
 
 | Tema | Diseño (§9) | Implementado | Motivo |
 |---|---|---|---|
-| Protocolo | HTTPS/WSS, puertos 80 y 443 | HTTPS/WSS en 443; 80 solo redirige (desde el escenario 1, noviembre 2026) | Certificado de una CA local con restricción de nombres, confiada en cada equipo, para evitar los avisos de un autofirmado. Ver [p3/esc1.md](p3/esc1.md) |
+| Protocolo | HTTPS/WSS, puertos 80 y 443 | HTTPS/WSS en 443; 80 solo redirige (desde el escenario 1, noviembre 2026) | Certificado de una CA local con restricción de nombres, confiada en cada equipo, para evitar los avisos de un autofirmado. Ver [p3/esc1_tested.md](p3/esc1_tested.md) |
 | Ruta del lobby | `/api/lobbies` | `/api/` | Permite más rutas del lobby sin cambiar el gateway |
 | Versiones | `traefik:v3.x`, `node:22-alpine`, `postgres:16`, `redis:7` | `v3.7.14`, `22.14.0-alpine`, `16.15-alpine`, `7.4.11-alpine` | Tags exactos verificados en Docker Hub para que la demo no cambie sola |
 | Configuración de Redis | `appendonly`, `appendfsync everysec`, `requirepass` | Igual, como argumentos de `redis-server` | Un `redis.conf` no puede leer variables de entorno |

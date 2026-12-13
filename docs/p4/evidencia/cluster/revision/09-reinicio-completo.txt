@@ -1,0 +1,79 @@
+# [23:42:16] 09 · Durabilidad: 500 mensajes persistentes confirmados en una cola quorum, luego se reinician los 3 nodos a la vez
+$ docker compose exec -T lobby-manager python - publish 500 < durability.py
+{"publicados_confirmados": 500}
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type messages | grep -E '^name|cluster.review.durability'
+name	type	messages
+cluster.review.durability	quorum	500
+
+# [23:42:22] Reinicio simultáneo de los 3 nodos (SIGKILL, el peor caso: ninguno se apaga en orden)
+$ docker compose kill -s SIGKILL rabbitmq-1 rabbitmq-2 rabbitmq-3
+ Container bololo-integrado-rabbitmq-2-1 Killing 
+ Container bololo-integrado-rabbitmq-3-1 Killing 
+ Container bololo-integrado-rabbitmq-1-1 Killing 
+ Container bololo-integrado-rabbitmq-2-1 Killed 
+ Container bololo-integrado-rabbitmq-1-1 Killed 
+ Container bololo-integrado-rabbitmq-3-1 Killed 
+
+$ docker compose start rabbitmq-1 rabbitmq-2 rabbitmq-3
+ Container bololo-integrado-init-1 Starting 
+ Container bololo-integrado-init-1 Started 
+ Container bololo-integrado-init-1 Waiting 
+ Container bololo-integrado-init-1 Waiting 
+ Container bololo-integrado-init-1 Waiting 
+ Container bololo-integrado-init-1 Exited 
+ Container bololo-integrado-init-1 Exited 
+ Container bololo-integrado-rabbitmq-2-1 Starting 
+ Container bololo-integrado-rabbitmq-1-1 Starting 
+ Container bololo-integrado-init-1 Exited 
+ Container bololo-integrado-rabbitmq-3-1 Starting 
+ Container bololo-integrado-rabbitmq-3-1 Started 
+ Container bololo-integrado-rabbitmq-1-1 Started 
+ Container bololo-integrado-rabbitmq-2-1 Started 
+
+# [23:42:48] El clúster vuelve a estar sano en 25 s (docker compose up --wait)
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q cluster_status | sed -n '/Running Nodes/,/Versions/p'
+Running Nodes
+
+rabbit@rabbitmq-1
+rabbit@rabbitmq-2
+rabbit@rabbitmq-3
+
+Versions
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type online messages | grep -E '^name|cluster.review.durability|lobby.game-ended$|ratings.game-finished$'
+name	type	online	messages
+cluster.review.durability	quorum	[rabbit@rabbitmq-1, rabbit@rabbitmq-2, rabbit@rabbitmq-3]	500
+
+# [23:42:51] Se leen todos los mensajes: secuencia completa, sin duplicados
+$ docker compose exec -T lobby-manager python - drain < durability.py
+{"recibidos": 500, "unicos": 500, "faltantes": [], "en_orden": true}
+
+# [23:42:59] Los consumidores del sistema reconectaron solos
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name consumers | grep -E '^name|lobby.game-ended$|ratings.game-finished$|lobby.sse'
+name	consumers
+lobby.sse.2cc39ad7ccc6.a0afab	1
+lobby.sse.27aaa9a15acf.51a162	1
+lobby.sse.a43fb9ce8a6e.78f2f1	1
+
+  rabbitmq-1 UP (conexiones: 3)
+  rabbitmq-2 UP (conexiones: 2)
+  rabbitmq-3 UP (conexiones: 3)
+
+# Corrección del revisor: los dos grep de arriba usaban 'cola$' y no encontraron las colas del sistema. Listado completo:
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name type online messages consumers
+name	type	online	messages	consumers
+lobby.game-ended.dead	quorum	[rabbit@rabbitmq-3, rabbit@rabbitmq-2, rabbit@rabbitmq-1]	0	0
+ratings.game-finished.dead	quorum	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	0	0
+ratings.game-finished	quorum	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	0	1
+lobby.game-ended	quorum	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]	0	3
+lobby.sse.2cc39ad7ccc6.a0afab	classic		0	1
+lobby.sse.27aaa9a15acf.51a162	classic		0	1
+lobby.sse.a43fb9ce8a6e.78f2f1	classic		0	1
+
+$ docker compose ps --format '{{.Service}}\t{{.Status}}' game-logic lobby-manager ratings-service
+game-logic	Up 6 minutes (healthy)
+lobby-manager	Up 6 minutes (healthy)
+lobby-manager	Up 6 minutes (healthy)
+lobby-manager	Up 6 minutes (healthy)
+ratings-service	Up 6 minutes (healthy)

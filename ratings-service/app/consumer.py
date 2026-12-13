@@ -25,7 +25,7 @@ ROUTING_KEY = "game.finished"
 QUEUE = "ratings.game-finished"
 DEAD_EXCHANGE = "bololo.events.dead"
 DEAD_QUEUE = "ratings.game-finished.dead"
-# Colas quorum: bololo_mq es un clúster de 3 nodos (docs/p4/cluster.md) y cada mensaje queda
+# Colas quorum: bololo_mq es un clúster de 3 nodos (docs/p4/cluster_tested.md) y cada mensaje queda
 # replicado en la mayoría antes de confirmarse. Debe coincidir con rabbitmq/topology.json:
 # RabbitMQ rechaza (PRECONDITION_FAILED) una redeclaración con otro x-queue-type.
 QUEUE_ARGUMENTS = {"x-queue-type": "quorum"}

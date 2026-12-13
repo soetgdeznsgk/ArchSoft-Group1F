@@ -1,0 +1,99 @@
+# [23:31:43] Sonda: 75 s a 20 mensajes/s en la cola cluster.probe.1797118303 (quorum), por RABBITMQ_URL
+$ docker compose exec -T lobby-manager python - --seconds 75 --queue cluster.probe.1797118303 --queue-type quorum --purge < scripts/p4-cluster-probe.py &
+
+# [23:31:48] Líder de cada cola y nodo de cada conexión (la cola de prueba nace con líder en el nodo del publicador)
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name leader online
+name	leader	online
+cluster.probe.1797118303	rabbit@rabbitmq-1	[rabbit@rabbitmq-1, rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+ratings.game-finished	rabbit@rabbitmq-1	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+lobby.game-ended	rabbit@rabbitmq-1	[rabbit@rabbitmq-2, rabbit@rabbitmq-3, rabbit@rabbitmq-1]
+
+$ connections_by_node  # GET http://rabbitmq:15672/api/connections, ver scripts/p4-cluster-evidence.sh
+rabbit@rabbitmq-1 (sin nombre)
+rabbit@rabbitmq-1 (sin nombre)
+rabbit@rabbitmq-1 p4-probe-publisher
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 p4-probe-consumer
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+
+# [23:31:52] Peor caso: rabbitmq-1 tiene el líder de cluster.probe.1797118303 y la conexión del publicador. Ese es el nodo que cae
+
+# [23:32:02] t=15s · caída abrupta de rabbitmq-1 (SIGKILL, sin apagado ordenado)
+$ docker compose kill -s SIGKILL rabbitmq-1
+ Container bololo-integrado-rabbitmq-1-1 Killing 
+ Container bololo-integrado-rabbitmq-1-1 Killed 
+
+# [23:32:09] t=21s · estado con rabbitmq-1 caído
+$ docker compose ps -a --format '{{.Service}}\t{{.Status}}' rabbitmq-1 rabbitmq-2 rabbitmq-3
+rabbitmq-1	Exited (137) 6 seconds ago
+rabbitmq-2	Up 3 minutes (healthy)
+rabbitmq-3	Up 3 minutes (healthy)
+
+$ docker compose exec -T rabbitmq-lb wget -qO- http://127.0.0.1:8404/stats\;csv
+  rabbitmq-1 DOWN (conexiones activas: 0)
+  rabbitmq-2 UP (conexiones activas: 4)
+  rabbitmq-3 UP (conexiones activas: 5)
+
+$ docker compose exec -T rabbitmq-1 rabbitmqctl -q list_queues name leader online
+name	leader	online
+cluster.probe.1797118303	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+ratings.game-finished	rabbit@rabbitmq-3	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+lobby.game-ended	rabbit@rabbitmq-3	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+
+$ connections_by_node
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 (sin nombre)
+rabbit@rabbitmq-2 p4-probe-consumer
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 (sin nombre)
+rabbit@rabbitmq-3 p4-probe-publisher
+
+# [23:32:37] t=45s · rabbitmq-1 vuelve
+$ docker start $(docker compose ps -aq rabbitmq-1)
+594150c8d2e8ad25dbcae7cd29496484d798523cbcc4a9a2c3e0cf0e606687db
+
+# [23:32:59] Resultado de la sonda (tiempos en segundos desde el inicio; hueco = más de 1 s sin confirmaciones o sin entregas)
+{
+  "segundos": 75.0,
+  "confirmados": 1412,
+  "recibidos": 1412,
+  "perdidos": 0,
+  "perdidos_ejemplo": [],
+  "duplicados": 0,
+  "conexiones_publicador": 2,
+  "conexiones_consumidor": 1,
+  "errores_publicador": 2,
+  "errores_consumidor": 0,
+  "maximo_sin_confirmacion_s": 4.068,
+  "maximo_sin_entrega_s": 4.068,
+  "huecos_publicacion": [
+    {
+      "desde_s": 18.83,
+      "duracion_s": 4.07
+    }
+  ],
+  "huecos_entrega": [
+    {
+      "desde_s": 18.83,
+      "duracion_s": 4.07
+    }
+  ]
+}
+
+# [23:32:59] Logs de los consumidores del sistema durante la caída
+$ docker compose logs --since 3m --no-log-prefix lobby-manager ratings-service 2>&1 | grep -E 'RabbitMQ' | tail -8
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+INFO:     ratings.consumer: Conectado a RabbitMQ; esperando partidas en ratings.game-finished
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: ('Server connection unexpectedly closed. Read 0 bytes but 1 bytes expected',)>); reintento
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+WARNING:     lobby.results: Conexión con RabbitMQ perdida (<AMQPConnectionError: ('Server connection unexpectedly closed. Read 0 bytes but 1 bytes expected',)>); reintento
+INFO:     lobby.results: Conectado a RabbitMQ; esperando resultados en lobby.game-ended
+

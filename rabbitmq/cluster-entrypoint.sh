@@ -2,7 +2,7 @@
 # Arranque de un nodo del clúster bololo_mq (rabbitmq-1, rabbitmq-2 o rabbitmq-3).
 # docker-compose.yml lo usa como entrypoint de los tres nodos; corre como root dentro del
 # contenedor y al final cede el proceso al entrypoint oficial de la imagen, que baja a
-# usuario rabbitmq. Diseño y escenario: docs/p4/cluster.md.
+# usuario rabbitmq. Diseño y escenario: docs/p4/cluster_tested.md.
 #
 # Variables:
 #   RABBITMQ_SEED_NODE  nodo al que se unen los demás en su primer arranque (rabbitmq-1)

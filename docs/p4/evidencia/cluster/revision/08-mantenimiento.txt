@@ -1,0 +1,46 @@
+# [23:41:27] 08 · Mantenimiento planificado: se detiene ordenadamente (SIGTERM, docker compose stop) el nodo líder de la cola de prueba
+$ docker compose exec -T lobby-manager python - --seconds 45 --queue cluster.review.maintenance.1797118887 --queue-type quorum --purge < scripts/p4-cluster-probe.py &
+
+# [23:41:35] Líder de cluster.review.maintenance.1797118887 (y nodo del publicador): rabbitmq-1
+rabbitmq-1 p4-probe-consumer
+rabbitmq-1 p4-probe-publisher
+
+# [23:41:44] t=15s · parada ordenada de rabbitmq-1
+$ docker compose stop -t 30 rabbitmq-1
+ Container bololo-integrado-rabbitmq-1-1 Stopping 
+ Container bololo-integrado-rabbitmq-1-1 Stopped 
+
+# [23:41:46] estado tras la parada
+  rabbitmq-1 UP 1/2 (conexiones: 0)
+  rabbitmq-2 UP (conexiones: 5)
+  rabbitmq-3 UP (conexiones: 5)
+
+name	leader	online
+cluster.review.maintenance.1797118887	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+
+# [23:41:53] rabbitmq-1 vuelve
+$ docker compose start rabbitmq-1
+ Container bololo-integrado-init-1 Starting 
+ Container bololo-integrado-init-1 Started 
+ Container bololo-integrado-init-1 Waiting 
+ Container bololo-integrado-init-1 Exited 
+ Container bololo-integrado-rabbitmq-1-1 Starting 
+ Container bololo-integrado-rabbitmq-1-1 Started 
+
+# [23:42:14] Resultado de la sonda
+{
+  "segundos": 45.0,
+  "confirmados": 888,
+  "recibidos": 888,
+  "perdidos": 0,
+  "perdidos_ejemplo": [],
+  "duplicados": 0,
+  "conexiones_publicador": 2,
+  "conexiones_consumidor": 2,
+  "errores_publicador": 1,
+  "errores_consumidor": 1,
+  "maximo_sin_confirmacion_s": 0.717,
+  "maximo_sin_entrega_s": 0.716,
+  "huecos_publicacion": [],
+  "huecos_entrega": []
+}

@@ -1,0 +1,19 @@
+# [2026-12-12 23:45 UTC] Pruebas unitarias de la topología del broker (lobby-manager y ratings-service)
+# Se corren en un contenedor python:3.12-slim desechable con requirements-dev.txt. Con el checkout
+# del servicio solo, las pruebas que leen rabbitmq/topology.json se omiten ("no está en este checkout"),
+# así que se copia también la carpeta rabbitmq/ al lado del servicio.
+$ docker run --rm -v ./lobby-manager:/src:ro -v ./rabbitmq:/rmq:ro python:3.12-slim sh -c "... pytest -v tests/test_broker_topology.py"
+tests/test_broker_topology.py::test_las_colas_del_lobby_son_quorum_y_durables PASSED [ 33%]
+tests/test_broker_topology.py::test_los_argumentos_coinciden_con_topology_json PASSED [ 66%]
+tests/test_broker_topology.py::test_el_fanout_de_los_eventos_sse_esta_en_topology_json PASSED [100%]
+========================= 3 passed, 1 warning in 0.02s =========================
+
+$ docker run --rm -v ./ratings-service:/src:ro -v ./rabbitmq:/rmq:ro python:3.12-slim sh -c "... pytest -v tests/test_broker_topology.py"
+tests/test_broker_topology.py::test_las_colas_de_ratings_son_quorum_y_durables PASSED [ 50%]
+tests/test_broker_topology.py::test_los_argumentos_coinciden_con_topology_json PASSED [100%]
+========================= 2 passed, 1 warning in 0.02s =========================
+
+# Suite completa sin base de datos de prueba (TEST_DATABASE_URL sin definir): las pruebas que la
+# necesitan se omiten por diseño (conftest.py).
+lobby-manager:   10 passed, 78 skipped
+ratings-service: 10 passed, 19 skipped

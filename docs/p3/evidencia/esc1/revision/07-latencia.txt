@@ -1,0 +1,17 @@
+# A. Cliente Linux (curl + OpenSSL) en la red public, directo al proxy inverso
+Latencia por el gateway: https://localhost/api/ratings/leaderboard?mode=CLASSIC&limit=1 (N=200)
+  cliente                      curl 8.14.1 (x86_64-alpine-linux-musl) libcurl/8.14.1 OpenSSL/3.3.2
+  protocolo negociado          HTTP/2
+  conexión nueva, TCP          mediana   0.73 ms   p95   1.04 ms   min   0.58 ms   max   1.18 ms
+  conexión nueva, TCP + TLS    mediana   8.65 ms   p95  11.39 ms   min   7.26 ms   max  14.62 ms
+  conexión nueva, total        mediana  11.06 ms   p95  13.93 ms   min   7.65 ms   max  17.82 ms
+  conexión reutilizada, total  mediana   0.22 ms   p95   0.58 ms   min   0.17 ms   max   5.21 ms
+
+# B. Cliente del host por el puerto publicado
+Latencia por el gateway: https://localhost/api/ratings/leaderboard?mode=CLASSIC&limit=1 (N=200)
+  cliente                      curl 8.12.1 (x86_64-w64-mingw32) libcurl/8.12.1 Schannel
+  protocolo negociado          HTTP/1.1
+  conexión nueva, TCP          mediana   1.36 ms   p95   2.26 ms   min   1.00 ms   max  24.50 ms
+  conexión nueva, TCP + TLS    mediana  24.70 ms   p95  35.62 ms   min  21.83 ms   max  56.59 ms
+  conexión nueva, total        mediana  35.09 ms   p95  49.79 ms   min  30.77 ms   max  70.39 ms
+  conexión reutilizada, total  mediana   0.48 ms   p95   2.71 ms   min   0.36 ms   max   3.15 ms

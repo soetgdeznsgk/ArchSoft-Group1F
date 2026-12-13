@@ -58,7 +58,7 @@
 
 ### 3.1 Balanceo y no clúster
 
-Las diapositivas del curso separan los dos casos: si el elemento **tiene estado** hay que replicarlo en un clúster; si **no tiene estado**, basta un balanceador delante de copias iguales. El Cluster Pattern ya se aplicó a `bololo_mq` (escenario de confiabilidad 3, [`cluster.md`](cluster.md)).
+Las diapositivas del curso separan los dos casos: si el elemento **tiene estado** hay que replicarlo en un clúster; si **no tiene estado**, basta un balanceador delante de copias iguales. El Cluster Pattern ya se aplicó a `bololo_mq` (escenario de confiabilidad 3, [`cluster_tested.md`](cluster_tested.md)).
 
 `bololo_lobby` guarda su estado de dominio en PostgreSQL (`bololo_lobby_db`) y todas sus reglas de concurrencia son candados de la base (`FOR UPDATE`). Lo único que tenía en memoria eran los streams SSE abiertos y los temporizadores de presencia. El [escenario 2](escalamiento-horizontal.md) saca ese estado del proceso: los eventos viajan por un fanout de RabbitMQ y la presencia queda en PostgreSQL. Con eso las réplicas son intercambiables y el patrón que corresponde es el **Load Balancer**.
 

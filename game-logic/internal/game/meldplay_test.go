@@ -21,7 +21,7 @@ func TestLayDownExactHandWinsRound(t *testing.T) {
 		t.Fatalf("evento de bajada: %+v", e)
 	}
 	e := findEvent(evs, EvRoundEnded)
-	if e == nil || e.Result.Winner != "ana" || e.Result.Reason != EndPlayerWentOut {
+	if e == nil || e.Result.Winner != "ana" || e.Result.Reason != EndPlayerWentOut || !e.Result.UsedJoker {
 		t.Fatalf("resultado: %+v", e)
 	}
 	want := map[PlayerID]int{"ana": 0, "beto": 7, "caro": 1, "dani": 10}
@@ -32,6 +32,10 @@ func TestLayDownExactHandWinsRound(t *testing.T) {
 	}
 	if g.players[0].roundsWon != 1 || g.players[3].total != 10 || g.Phase() != PhaseRoundOver {
 		t.Fatal("estadísticas acumuladas")
+	}
+	ok(t)(g.StartNextRound())
+	if g.players[0].usedJoker {
+		t.Fatal("el uso de comodines debe reiniciarse al comenzar la siguiente ronda")
 	}
 }
 
@@ -141,6 +145,21 @@ func TestDepositLeftoversToWin(t *testing.T) {
 	// beto aún no bajó: no puede depositar.
 	_, err = g.Deposit("beto", nc(2, 1).ID, 0)
 	expectCode(t, err, CodeNotLaidDown)
+}
+
+func TestDepositJokerWinningRoundMarksResult(t *testing.T) {
+	g, _ := rig(t, table{
+		turn:   0,
+		hands:  [4][]Card{{nc(1, 0), nc(1, 1), nc(1, 2), jk(0)}, {nc(2, 0)}, {nc(3, 0)}, {nc(4, 0)}},
+		hidden: []Card{nc(5, 0)},
+	})
+	ok(t)(g.LayDown("ana", [][]CardID{ids(nc(1, 0), nc(1, 1), nc(1, 2))}))
+	events := ok(t)(g.Deposit("ana", jk(0).ID, 0))
+
+	result := findEvent(events, EvRoundEnded)
+	if result == nil || result.Result.Winner != "ana" || !result.Result.UsedJoker {
+		t.Fatalf("la victoria con comodín no quedó registrada: %+v", result)
+	}
 }
 
 // RF-28: en turnos posteriores se puede depositar en bancos de cualquier jugador,

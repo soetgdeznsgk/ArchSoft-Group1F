@@ -95,7 +95,7 @@ ratings-service ×N ┘  /healthz cada 1 s       └── HTTP ─────�
 |---|---|---|---|
 | **A. Consul** | Registro explícito con chequeos de salud, DNS y HTTP. Los clientes existentes cambian poco | Un contenedor más | **Elegida** |
 | B. Solo el DNS de Docker | Ya existe | No conoce la salud: es el problema de §1 | Queda como respaldo |
-| C. Kubernetes (k3s, Laboratorio 8) | *Service* y CoreDNS traen el patrón integrado | Obliga a migrar todos los contenedores y a rehacer redes, secretos y TLS del Prototipo 3. `cluster.md` §4.1 lo descartó por lo mismo | Descartada |
+| C. Kubernetes (k3s, Laboratorio 8) | *Service* y CoreDNS traen el patrón integrado | Obliga a migrar todos los contenedores y a rehacer redes, secretos y TLS del Prototipo 3. `cluster_tested.md` §4.1 lo descartó por lo mismo | Descartada |
 | D. Eureka | Conocido en Spring | Sin DNS: HAProxy no puede consultarlo. Solo uno de los servicios es Java | Descartada |
 | E. HAProxy delante de Ratings | Igual que el Lobby | Es repetir el Load Balancer en cada servicio; no hay registro | Descartada |
 

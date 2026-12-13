@@ -22,7 +22,7 @@
         <header class="topbar">
             <div>
                 <p class="eyebrow">MESA DE JUEGO</p>
-                <h1>BOLoló</h1>
+                <h1><img class="brand-logo" src="../chameleon/assets/logo2.png" alt="BOLoló, modo clásico" width="861" height="290"></h1>
             </div>
 
             <div class="connection">
@@ -47,6 +47,11 @@
                 <strong id="timer">00:30</strong>
             </div>
         </section>
+
+        <aside id="round-result" class="round-result" role="status" aria-live="polite" aria-atomic="true" hidden>
+            <p id="round-result-message"></p>
+            <button id="dismiss-round-result" type="button">Cerrar</button>
+        </aside>
 
         <section class="table-container">
             <div id="game-canvas" aria-label="Mesa de juego de cartas"></div>

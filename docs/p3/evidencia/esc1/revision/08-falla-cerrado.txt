@@ -1,0 +1,24 @@
+# 08 · Sin certificado el borde no arranca (falla cerrado). Se prueba en un contenedor aparte con la
+# misma imagen y la misma configuración que reverse-proxy; el stack en marcha no se toca.
+# Control: con el certificado real, nginx -t acepta la configuración
+$ docker run --rm --network none -e HSTS_MAX_AGE=300 -e RATE_LIMIT=on -e NGINX_ENVSUBST_FILTER='^(HSTS_MAX_AGE|RATE_LIMIT)$' -v './reverse-proxy/nginx.conf:/etc/nginx/nginx.conf:ro' -v './reverse-proxy/proxy-headers.conf:/etc/nginx/snippets/proxy-headers.conf:ro' -v './reverse-proxy/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro' -v './reverse-proxy/templates:/etc/nginx/templates:ro' -v './api-gateway/certs:/certs:ro' --add-host traefik:127.0.0.1 nginx:1.30.5-alpine sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh >/dev/null && nginx -t' ; echo "[exit $?]"
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+[exit 0]
+
+# Sin certificado (/certs vacío): nginx se niega a arrancar
+$ docker run --rm --network none -e HSTS_MAX_AGE=300 -e RATE_LIMIT=on -e NGINX_ENVSUBST_FILTER='^(HSTS_MAX_AGE|RATE_LIMIT)$' -v './reverse-proxy/nginx.conf:/etc/nginx/nginx.conf:ro' -v './reverse-proxy/proxy-headers.conf:/etc/nginx/snippets/proxy-headers.conf:ro' -v './reverse-proxy/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro' -v './reverse-proxy/templates:/etc/nginx/templates:ro' --tmpfs /certs --add-host traefik:127.0.0.1 nginx:1.30.5-alpine ; echo "[exit $?]"
+/docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+/docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+10-listen-on-ipv6-by-default.sh: info: Enabled listen on IPv6 in /etc/nginx/conf.d/default.conf
+/docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+20-envsubst-on-templates.sh: Running envsubst on /etc/nginx/templates/bololo.conf.template to /etc/nginx/conf.d/bololo.conf
+/docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+/docker-entrypoint.sh: Configuration complete; ready for start up
+2026/12/12 23:48:16 [emerg] 1#1: cannot load certificate "/certs/bololo.crt": BIO_new_file() failed (SSL: error:80000002:system library::No such file or directory:calling fopen(/certs/bololo.crt, r) error:10000080:BIO routines::no such file)
+nginx: [emerg] cannot load certificate "/certs/bololo.crt": BIO_new_file() failed (SSL: error:80000002:system library::No such file or directory:calling fopen(/certs/bololo.crt, r) error:10000080:BIO routines::no such file)
+[exit 1]
+

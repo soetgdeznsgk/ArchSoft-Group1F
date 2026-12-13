@@ -6,10 +6,12 @@ const game = {
         { name: "Jugador 3", cards: [1, 2, 3] },
         { name: "Jugador 4", cards: [1, 2, 3] }
     ],
+    banks: [],
     hiddenCount: 48,
     visibleCard: null,
     selected: new Set(),
     hasDrawn: false,
+    canDeposit: false,
     timer: 30,
     lastTick: 0,
     message: "Selecciona una carta para comenzar.",
@@ -18,23 +20,54 @@ const game = {
 };
 
 const figures = [
-    { symbol: "●", color: "#c95f52" },
-    { symbol: "◆", color: "#4388d5" },
-    { symbol: "▲", color: "#e0b84e" },
-    { symbol: "■", color: "#8a69c9" },
-    { symbol: "✦", color: "#3da98a" },
-    { symbol: "⬟", color: "#e28b48" },
-    { symbol: "✿", color: "#df83b0" }
+    { path: "./assets/carta1.png", crop: [480, 58, 419, 671] },
+    { path: "./assets/carta2.png", crop: [479, 83, 420, 623] },
+    { path: "./assets/carta3.png", crop: [484, 59, 413, 662] },
+    { path: "./assets/carta4.png", crop: [478, 58, 421, 663] },
+    { path: "./assets/carta5.png", crop: [485, 58, 414, 671] },
+    { path: "./assets/carta6.png", crop: [478, 59, 420, 663] },
+    { path: "./assets/carta7.png", crop: [484, 58, 415, 665] }
 ];
+const jokers = [
+    { path: "./assets/comodin1.png", crop: [27, 32, 402, 590] },
+    { path: "./assets/comodin2.png", crop: [15, 16, 402, 592] },
+    { path: "./assets/comodin3.png", crop: [11, 10, 402, 592] },
+    { path: "./assets/comodin4.png", crop: [458, 59, 460, 655] }
+];
+const CARD_HEIGHT_RATIO = 1.6;
 
 let cardBackImage;
+let cardFaceImages = [];
+let jokerFaceImages = [];
+let tableImage;
+let boardBackgroundImage;
 
 function preload() {
+    boardBackgroundImage = loadImage(
+        "./assets/clasiconuevo.jpeg",
+        undefined,
+        () => console.error("No se pudo cargar la imagen clasiconuevo.jpeg.")
+    );
+    tableImage = loadImage(
+        "./assets/mesaclasico.png",
+        undefined,
+        () => console.error("No se pudo cargar la imagen mesaclasico.png.")
+    );
     cardBackImage = loadImage(
         "./assets/trasera.png",
         undefined,
         () => console.error("No se pudo cargar la imagen trasera.png.")
     );
+    cardFaceImages = figures.map(figure => loadImage(
+        figure.path,
+        undefined,
+        () => console.error(`No se pudo cargar la imagen ${figure.path}.`)
+    ));
+    jokerFaceImages = jokers.map(joker => loadImage(
+        joker.path,
+        undefined,
+        () => console.error(`No se pudo cargar la imagen ${joker.path}.`)
+    ));
 }
 
 function setup() {
@@ -43,11 +76,6 @@ function setup() {
 
     canvas.parent("game-canvas");
     textFont("Arial");
-
-    // Cartas iniciales de demostración.
-    for (let i = 0; i < 3; i++) {
-        game.players[0].cards.push(makeCard());
-    }
 
     bindButtons();
     game.lastTick = millis();
@@ -71,48 +99,108 @@ function makeCard() {
 
 function draw() {
     background("#174c39");
+    if (boardBackgroundImage && boardBackgroundImage.width > 0) {
+        imageMode(CORNER);
+        image(boardBackgroundImage, 0, 0, width, height);
+    }
 
     drawTableDecoration();
     drawOtherPlayers();
     drawPiles();
     drawDeposits();
     drawLocalHand();
-    drawTurnIndicator();
     updateTimer();
 }
 
+function getTableLayout() {
+    const imageWidth = tableImage?.width || width;
+    const imageHeight = tableImage?.height || height;
+    const scale = Math.min(
+        width * 0.98 / imageWidth,
+        height * 0.94 / imageHeight
+    );
+    const tableWidth = imageWidth * scale;
+    const tableHeight = imageHeight * scale;
+
+    return {
+        x: (width - tableWidth) / 2,
+        y: (height - tableHeight) / 2,
+        width: tableWidth,
+        height: tableHeight
+    };
+}
+
+function getLocalHandLayout() {
+    const cards = game.players[0].cards;
+    const table = getTableLayout();
+    const gap = 7;
+    const maxHandWidth = Math.min(width - 30, table.width * 0.68);
+    const cardWidth = Math.min(
+        76,
+        Math.max(1, (maxHandWidth - Math.max(0, cards.length - 1) * gap) /
+            Math.max(cards.length, 1))
+    );
+    const cardHeight = cardWidth * CARD_HEIGHT_RATIO;
+    const total = cards.length * cardWidth +
+        Math.max(0, cards.length - 1) * gap;
+    const widthRatio = Math.min(total / (table.width * 0.94), 1);
+    const safeHeight = table.height * 0.76;
+    // Keep the full hand inside the oval as its width changes.
+    const maxBottom = table.y + table.height / 2 +
+        safeHeight / 2 * Math.sqrt(1 - widthRatio * widthRatio) - 18;
+
+    return {
+        cards,
+        cardWidth,
+        cardHeight,
+        gap,
+        total,
+        startX: (width - total) / 2,
+        y: maxBottom - cardHeight
+    };
+}
+
+function getSidePlayerX(table, hand) {
+    return Math.max(
+        table.x + 88,
+        Math.min(table.x + table.width * 0.25, hand.startX - 66)
+    );
+}
+
 function drawTableDecoration() {
-    noFill();
-    stroke("#ffffff18");
-    strokeWeight(2);
-    ellipse(width / 2, height / 2 - 15, width * 0.72, height * 0.68);
+    if (!tableImage || tableImage.width === 0) return;
 
-    noStroke();
-    fill("#e4c77d");
-    textAlign(CENTER, CENTER);
-    textSize(19);
-    text("BOLoló", width / 2, 32);
-
-    fill("#d9e8df");
-    textSize(12);
-    text("MESA DE DEMOSTRACIÓN", width / 2, 53);
+    const table = getTableLayout();
+    imageMode(CENTER);
+    image(
+        tableImage,
+        width / 2,
+        height / 2,
+        table.width,
+        table.height
+    );
 }
 
 function drawOtherPlayers() {
+    const table = getTableLayout();
+    const hand = getLocalHandLayout();
+    const sideY = table.y + table.height *
+        (hand.total > table.width * 0.45 ? 0.23 : 0.38);
     const positions = [
-        { x: width * 0.25, y: 95 },
-        { x: width * 0.75, y: 95 },
-        { x: width * 0.12, y: 205 }
+        { x: table.x + table.width * 0.27, y: table.y + table.height * 0.11 },
+        { x: table.x + table.width * 0.73, y: table.y + table.height * 0.11 },
+        { x: getSidePlayerX(table, hand), y: sideY }
     ];
 
     for (let i = 1; i < game.players.length; i++) {
         const p = game.players[i];
         const pos = positions[i - 1];
+        const boxWidth = 108;
 
         fill("#102d25");
         stroke("#54836c");
         strokeWeight(1);
-        rect(pos.x - 62, pos.y - 20, 124, 48, 10);
+        rect(pos.x - boxWidth / 2, pos.y - 20, boxWidth, 48, 10);
 
         noStroke();
         fill("#ffffff");
@@ -129,9 +217,8 @@ function drawOtherPlayers() {
                 pos.x - 27 + j * 18,
                 pos.y + 34,
                 31,
-                43,
-                null,
-                false
+                31 * CARD_HEIGHT_RATIO,
+                null
             );
         }
     }
@@ -139,57 +226,82 @@ function drawOtherPlayers() {
 
 function drawPiles() {
     const centerX = width / 2;
-    const y = height * 0.40;
+    const table = getTableLayout();
+    const hand = getLocalHandLayout();
+    const y = table.y + table.height *
+        (hand.total > table.width * 0.45 ? 0.06 : 0.10);
+    const cardWidth = Math.min(70, table.width * 0.10);
+    const cardHeight = cardWidth * CARD_HEIGHT_RATIO;
+    const cardGap = 35;
+    const hiddenX = centerX - cardWidth - cardGap / 2;
+    const visibleX = centerX + cardGap / 2;
 
-    drawCard(
-        centerX - 105, y, 70, 95,
-        null, false
-    );
+    drawCard(hiddenX, y, cardWidth, cardHeight, null);
 
     noStroke();
     fill("#ffffff");
     textAlign(CENTER, CENTER);
     textSize(12);
-    text("Mazo oculto", centerX - 70, y + 62);
-    text(`${game.hiddenCount} cartas`, centerX - 70, y + 78);
+    text("Mazo oculto", hiddenX + cardWidth / 2, y + cardHeight + 14);
+    text(`${game.hiddenCount} cartas`, hiddenX + cardWidth / 2, y + cardHeight + 28);
 
-    drawCard(
-        centerX + 35, y, 70, 95,
-        game.visibleCard, true
-    );
+    drawCard(visibleX, y, cardWidth, cardHeight, game.visibleCard);
 
     fill("#ffffff");
-    text("Carta vista", centerX + 70, y + 112);
+    text("Carta vista", visibleX + cardWidth / 2, y + cardHeight + 14);
 }
 
 function drawDeposits() {
-    const x = width * 0.73;
-    const y = height * 0.40;
+    const table = getTableLayout();
+    const hand = getLocalHandLayout();
+    const x = width - getSidePlayerX(table, hand);
+    const y = table.y + table.height *
+        (hand.total > table.width * 0.45 ? 0.24 : 0.38);
+    const banks = game.banks;
 
     noFill();
     stroke("#c7b477");
     strokeWeight(1.5);
     rect(x - 43, y - 7, 86, 75, 8);
 
+    if (banks.length === 0) {
+        noStroke();
+        fill("#c8d9ce");
+        textAlign(CENTER, CENTER);
+        textSize(10);
+        text("Sin jugadas", x, y + 30);
+    } else {
+        const cardWidth = Math.min(32, 70 / banks.length);
+        const cardHeight = cardWidth * CARD_HEIGHT_RATIO;
+        const gap = 4;
+        const totalWidth = banks.length * cardWidth + (banks.length - 1) * gap;
+        banks.forEach((bank, index) => {
+            const card = bank.cards[0];
+            if (card) {
+                drawCard(
+                    x - totalWidth / 2 + index * (cardWidth + gap),
+                    y + 2,
+                    cardWidth,
+                    cardHeight,
+                    card
+                );
+            }
+        });
+    }
+
     noStroke();
     fill("#f3dfab");
     textAlign(CENTER, CENTER);
     textSize(12);
     text("Depósitos", x, y + 82);
-    textSize(10);
-    text("Sin jugadas", x, y + 98);
+    if (banks.length > 0) {
+        textSize(10);
+        text(`${banks.length} jugada${banks.length === 1 ? "" : "s"}`, x, y + 98);
+    }
 }
 
 function drawLocalHand() {
-    const cards = game.players[0].cards;
-    const cardWidth = Math.min(68, (width - 30) / Math.max(cards.length, 1) - 6);
-    const cardHeight = cardWidth * 1.36;
-    const gap = 7;
-    const total = cards.length * cardWidth +
-        Math.max(0, cards.length - 1) * gap;
-
-    const startX = (width - total) / 2;
-    const y = height - cardHeight - 40;
+    const { cards, cardWidth, cardHeight, gap, startX, y } = getLocalHandLayout();
 
     for (let i = 0; i < cards.length; i++) {
         const card = cards[i];
@@ -200,66 +312,67 @@ function drawLocalHand() {
             y - (selected ? 13 : 0),
             cardWidth,
             cardHeight,
-            card,
-            false
+            card
         );
     }
 
-    noStroke();
-    fill("#f5e7bd");
-    textAlign(CENTER, CENTER);
-    textSize(13);
-    text("TU MANO · Haz clic en una carta para seleccionarla",
-        width / 2, height - 15);
 }
 
-function drawCard(x, y, w, h, card, visible) {
+function drawCard(x, y, w, h, card) {
     rectMode(CORNER);
+    if (!card) {
+        drawCardFrame(x, y, w, h);
+        drawCardBack(x, y, w, h);
+        return;
+    }
+
+    if (card.joker) {
+        const jokerIndex = card.id % jokerFaceImages.length;
+        const face = jokerFaceImages[jokerIndex];
+        const crop = jokers[jokerIndex].crop;
+        if (!face || face.width === 0) {
+            console.error(`No se pudo cargar la imagen ${jokers[jokerIndex].path}.`);
+            return;
+        }
+
+        drawCardFrame(x, y, w, h);
+        const scale = Math.min((w - 8) / crop[2], (h - 8) / crop[3]);
+        const drawWidth = crop[2] * scale;
+        const drawHeight = crop[3] * scale;
+        imageMode(CORNER);
+        image(
+            face,
+            x + (w - drawWidth) / 2,
+            y + (h - drawHeight) / 2,
+            drawWidth,
+            drawHeight,
+            ...crop
+        );
+        return;
+    }
+
+    const figure = figures[card.figure];
+    const face = cardFaceImages[card.figure];
+    if (!figure || !face || face.width === 0) {
+        console.error(`No hay una imagen cargada para la figura ${card.figure}.`);
+        return;
+    }
+
+    imageMode(CORNER);
+    image(face, x, y, w, h, ...figure.crop);
+}
+
+function drawCardFrame(x, y, w, h) {
     stroke("#e2d5b2");
     strokeWeight(1.5);
     fill("#fffaf0");
     rect(x, y, w, h, 7);
-
-    if (!card || (!visible && card.id === undefined)) {
-        drawCardBack(x, y, w, h);
-        return;
-    }
-
-    if (visible && !card) {
-        drawCardBack(x, y, w, h);
-        return;
-    }
-
-    if (!card) return;
-
-    if (card.joker) {
-        fill("#6c4b91");
-        noStroke();
-        textAlign(CENTER, CENTER);
-        textSize(w * 0.35);
-        text("★", x + w / 2, y + h * 0.42);
-        fill("#352447");
-        textSize(10);
-        text("COMODÍN", x + w / 2, y + h * 0.76);
-        return;
-    }
-
-    const f = figures[card.figure];
-
-    fill(f.color);
-    noStroke();
-    textAlign(CENTER, CENTER);
-    textSize(w * 0.4);
-    text(f.symbol, x + w / 2, y + h * 0.45);
-
-    fill("#3b433c");
-    textSize(11);
-    text(String(card.figure + 1), x + w / 2, y + h * 0.8);
 }
 
 function drawCardBack(x, y, w, h) {
     noStroke();
     if (cardBackImage) {
+        imageMode(CORNER);
         image(cardBackImage, x + 5, y + 5, w - 10, h - 10);
         return;
     }
@@ -268,25 +381,8 @@ function drawCardBack(x, y, w, h) {
     rect(x + 5, y + 5, w - 10, h - 10, 4);
 }
 
-function drawTurnIndicator() {
-    noStroke();
-    fill("#e4c77d");
-    textAlign(CENTER, CENTER);
-    textSize(12);
-    text(game.hasDrawn ? "Termina tu turno: bota una carta" :
-        "Tu turno: puedes bajar o depositar antes de tomar",
-        width / 2, height - 3);
-}
-
 function mousePressed() {
-    const cards = game.players[0].cards;
-    const cardWidth = Math.min(68, (width - 30) / Math.max(cards.length, 1) - 6);
-    const cardHeight = cardWidth * 1.36;
-    const gap = 7;
-    const total = cards.length * cardWidth +
-        Math.max(0, cards.length - 1) * gap;
-    const startX = (width - total) / 2;
-    const y = height - cardHeight - 40;
+    const { cards, cardWidth, cardHeight, gap, startX, y } = getLocalHandLayout();
 
     for (let i = 0; i < cards.length; i++) {
         const x = startX + i * (cardWidth + gap);
@@ -419,7 +515,7 @@ function updateInterface() {
 
     document.getElementById("discard").disabled = game.finished || !game.hasDrawn;
     document.getElementById("meld").disabled = game.finished;
-    document.getElementById("deposit").disabled = game.finished;
+    document.getElementById("deposit").disabled = game.finished || !game.canDeposit;
 
     document.getElementById("game-message").textContent = game.message;
 

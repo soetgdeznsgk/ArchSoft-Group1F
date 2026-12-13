@@ -13,4 +13,4 @@ Ninguno se versiona (`.gitignore`). Se generan en cada máquina con:
 ./scripts/gen-certs.sh --trust    # además, confía en la CA local en este equipo
 ```
 
-Sin estos dos archivos Nginx no arranca: el sistema falla cerrado en vez de servir sin TLS. Detalles en [`docs/p3/esc1.md`](../../docs/p3/esc1.md).
+Sin estos dos archivos Nginx no arranca: el sistema falla cerrado en vez de servir sin TLS. Detalles en [`docs/p3/esc1_tested.md`](../../docs/p3/esc1_tested.md).

@@ -546,7 +546,7 @@ check "el broker declara las colas de sus consumidores" \
   "lobby.game-ended lobby.game-ended.dead name ratings.game-finished ratings.game-finished.dead |lobby.game-ended lobby.game-ended.dead ratings.game-finished ratings.game-finished.dead " \
   "$queues"
 
-section "Cluster Pattern: clúster de RabbitMQ (Prototipo 4, docs/p4/cluster.md)"
+section "Cluster Pattern: clúster de RabbitMQ (Prototipo 4, docs/p4/cluster_tested.md)"
 running=$(docker compose exec -T rabbitmq-2 rabbitmqctl -q cluster_status 2>/dev/null | tr -d '\r' | sed -n '/^Running Nodes/,/^Versions/p' | grep -c '^rabbit@')
 check "los 3 nodos corren en un solo clúster" "3" "$running"
 check "sin particiones de red" "\(none\)" \

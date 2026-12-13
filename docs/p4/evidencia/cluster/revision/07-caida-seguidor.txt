@@ -1,0 +1,38 @@
+# [23:40:37] 07 · Cae un nodo seguidor: no lidera la cola de prueba ni tiene las conexiones de la sonda
+$ docker compose exec -T lobby-manager python - --seconds 45 --queue cluster.review.follower.1797118837 --queue-type quorum --purge < scripts/p4-cluster-probe.py &
+
+# [23:40:45] Líder de cluster.review.follower.1797118837: rabbitmq-2 · nodos con conexiones de la sonda: rabbitmq-2 · se mata: rabbitmq-1
+# [23:40:54] t=15s · SIGKILL a rabbitmq-1
+$ docker compose kill -s SIGKILL rabbitmq-1
+ Container bololo-integrado-rabbitmq-1-1 Killing 
+ Container bololo-integrado-rabbitmq-1-1 Killed 
+
+# [23:41:00] t=20s · estado
+  rabbitmq-1 DOWN (conexiones: 0)
+  rabbitmq-2 UP (conexiones: 5)
+  rabbitmq-3 UP (conexiones: 5)
+
+name	leader	online
+cluster.review.follower.1797118837	rabbit@rabbitmq-2	[rabbit@rabbitmq-2, rabbit@rabbitmq-3]
+
+# [23:41:12] t=30s · rabbitmq-1 vuelve
+$ docker start $(docker compose ps -aq rabbitmq-1)
+594150c8d2e8ad25dbcae7cd29496484d798523cbcc4a9a2c3e0cf0e606687db
+
+# [23:41:23] Resultado de la sonda
+{
+  "segundos": 45.0,
+  "confirmados": 899,
+  "recibidos": 899,
+  "perdidos": 0,
+  "perdidos_ejemplo": [],
+  "duplicados": 0,
+  "conexiones_publicador": 1,
+  "conexiones_consumidor": 1,
+  "errores_publicador": 0,
+  "errores_consumidor": 0,
+  "maximo_sin_confirmacion_s": 0.169,
+  "maximo_sin_entrega_s": 0.169,
+  "huecos_publicacion": [],
+  "huecos_entrega": []
+}

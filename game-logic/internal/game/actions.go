@@ -228,6 +228,14 @@ func (g *Game) LayDown(p PlayerID, melds [][]CardID) ([]Event, error) {
 		figures[k] = fig
 	}
 
+	for _, meld := range resolved {
+		for _, card := range meld {
+			if card.Joker {
+				pl.usedJoker = true
+				break
+			}
+		}
+	}
 	pl.hand = slices.DeleteFunc(pl.hand, func(c Card) bool { return used[c.ID] })
 	newBanks := make([]DepositBank, 0, len(melds))
 	for k := range resolved {
@@ -268,6 +276,9 @@ func (g *Game) Deposit(p PlayerID, id CardID, bankID int) ([]Event, error) {
 	if !b.accepts(c) {
 		return nil, newErrorf(CodeCardDoesNotFitBank,
 			"la carta %s no corresponde a la figura F%d del banco %d", c, b.Figure, bankID)
+	}
+	if c.Joker {
+		pl.usedJoker = true
 	}
 	pl.hand = slices.Delete(pl.hand, idx, idx+1)
 	b.Cards = append(b.Cards, c)

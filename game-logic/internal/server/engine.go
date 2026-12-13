@@ -33,9 +33,10 @@ func normalizeMode(mode string) string {
 // outcome es el resultado de una operación del motor: los eventos a difundir
 // y las señales que necesita el servidor para el ciclo de vida.
 type outcome struct {
-	events     []any
-	roundEnded bool
-	gameEnded  bool
+	events      []any
+	roundEnded  bool
+	jokerWinner bool
+	gameEnded   bool
 }
 
 func (o outcome) empty() bool { return len(o.events) == 0 }
@@ -139,6 +140,9 @@ func classicOutcome(events []game.Event) outcome {
 	for i, e := range events {
 		out.events[i] = e
 		out.roundEnded = out.roundEnded || e.Type == game.EvRoundEnded
+		if e.Type == game.EvRoundEnded && e.Result != nil {
+			out.jokerWinner = out.jokerWinner || e.Result.UsedJoker
+		}
 		out.gameEnded = out.gameEnded || e.Type == game.EvGameEnded
 	}
 	return out

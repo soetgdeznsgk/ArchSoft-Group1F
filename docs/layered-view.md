@@ -51,7 +51,7 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 
 **RabbitMQ va en el T3.** Es infraestructura durable: tiene volumen y los mensajes son persistentes. Los servicios del T2 lo usan, y él no usa nada de arriba. Quienes publican y consumen eventos son código de cada servicio, así que están en el T2, en su capa de entradas o de integración.
 
-**`bololo_mq` es un clúster (Prototipo 4, [Cluster Pattern](p4/cluster.md)).** Por dentro tiene dos capas. Arriba está **Balanceo**: `bololo_mq_lb` (HAProxy) recibe todas las conexiones AMQP y las reparte entre los nodos sanos. Abajo están los **Nodos del clúster**: tres segmentos simétricos, `rabbitmq-1`, `rabbitmq-2` y `rabbitmq-3`, cada uno con una réplica de las colas quorum. Para los servicios del T2 sigue siendo un solo componente: las flechas C13, C14 y C15 llegan a la capa de balanceo, y esa capa usa la de nodos. Los nodos se replican entre sí dentro de su capa.
+**`bololo_mq` es un clúster (Prototipo 4, [Cluster Pattern](p4/cluster_tested.md)).** Por dentro tiene dos capas. Arriba está **Balanceo**: `bololo_mq_lb` (HAProxy) recibe todas las conexiones AMQP y las reparte entre los nodos sanos. Abajo están los **Nodos del clúster**: tres segmentos simétricos, `rabbitmq-1`, `rabbitmq-2` y `rabbitmq-3`, cada uno con una réplica de las colas quorum. Para los servicios del T2 sigue siendo un solo componente: las flechas C13, C14 y C15 llegan a la capa de balanceo, y esa capa usa la de nodos. Los nodos se replican entre sí dentro de su capa.
 
 **`bololo_lobby` corre en réplicas (Prototipo 4, [Load Balancer](p4/load-balancer.md) y [escalamiento horizontal](p4/escalamiento-horizontal.md)).** Encima de sus capas hay una franja de **Balanceo**: `bololo_lobby_lb` (HAProxy) recibe las peticiones y los streams SSE del gateway y de los bots, y los reparte entre N réplicas iguales (3 por defecto). Todo lo que sigue debajo de la franja corre en cada réplica. Las flechas C4 y C8 llegan a esa franja. Las réplicas no guardan estado propio: los eventos de sala viajan por el fanout `lobby.sse` de `bololo_mq` (segmento *Fanout SSE*) y la presencia queda en `bololo_lobby_db`.
 
@@ -178,7 +178,7 @@ Grafo de los servicios del T2: SSR → Ratings; Bots → Auth, Lobby y Game; Lob
 | **SSR con hidratación y cliente delgado** | `bololo_web_ssr` entrega el menú ya renderizado y los archivos de las mesas; en el navegador, las mesas solo dibujan la vista que manda `bololo_game` y envían acciones |
 | **Reverse Proxy + API Gateway** en el borde del T2 | `bololo_reverse_proxy` filtra y limita; `bololo_gat` enruta (escenarios 2 y 5) |
 | **Publish-Subscribe** hacia el T3 | `bololo_mq`, exchange `bololo.events` |
-| **Cluster** (Active/Active, 3 nodos simétricos) | `bololo_mq`: balanceador + 3 nodos RabbitMQ con colas quorum (Prototipo 4, [`p4/cluster.md`](p4/cluster.md)) |
+| **Cluster** (Active/Active, 3 nodos simétricos) | `bololo_mq`: balanceador + 3 nodos RabbitMQ con colas quorum (Prototipo 4, [`p4/cluster_tested.md`](p4/cluster_tested.md)) |
 | **Base de datos por servicio** | Cada almacén del T3 tiene un solo dueño en el T2 |
 
 **Atributos de calidad que favorece esta estructura:**
