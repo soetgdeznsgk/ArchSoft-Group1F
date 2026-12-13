@@ -3,6 +3,7 @@
 #   secrets/jwt/*.pem            claves RS256 de los JWT  (scripts/gen-jwt-keys.sh)
 #   api-gateway/certs/bololo.*   certificado TLS del borde (scripts/gen-certs.sh)
 #   secrets/rabbitmq/erlang.cookie  cookie compartida por los nodos del clúster de RabbitMQ
+#   secrets/registry/*.token     tokens de Consul: administración y registro de cada servicio
 # Corre como servicio "init" antes que reverse-proxy, auth, lobby-manager, game-logic y
 # los nodos rabbitmq-1..3.
 # Si los archivos ya existen no cambia nada, así que se puede ejecutar en cada "up".
@@ -13,10 +14,12 @@ KEYS=(secrets/jwt/session-private.pem secrets/jwt/session-public.pem
       secrets/jwt/game-private.pem secrets/jwt/game-public.pem)
 CERTS=(api-gateway/certs/bololo.crt api-gateway/certs/bololo.key)
 COOKIE=secrets/rabbitmq/erlang.cookie
+REGISTRY_TOKENS=(secrets/registry/management.token secrets/registry/lobby.token
+                 secrets/registry/ratings.token)
 
 # Si el stack arrancó alguna vez sin estos archivos, Docker creó en su lugar carpetas
 # vacías con el mismo nombre, y los contenedores fallan con "is a directory".
-for f in "${KEYS[@]}" "${CERTS[@]}" "$COOKIE"; do
+for f in "${KEYS[@]}" "${CERTS[@]}" "$COOKIE" "${REGISTRY_TOKENS[@]}"; do
   if [[ -d $f ]]; then
     if rmdir "$f" 2>/dev/null; then
       echo "Carpeta vacía eliminada: $f"
@@ -63,6 +66,22 @@ if missing "$COOKIE"; then
   created=true
 else
   echo "Cookie de Erlang del clúster de RabbitMQ: ya existe"
+fi
+
+# Tokens de bololo_registry (docs/p4/service-discovery.md): UUID aleatorios. Cada servicio monta solo
+# el suyo, que no sirve para registrar instancias de otro. Los leen usuarios sin privilegios, así que
+# quedan en 644 y es la carpeta (700) la que impide leerlos desde otra cuenta de esta máquina.
+if missing "${REGISTRY_TOKENS[@]}"; then
+  mkdir -p secrets/registry
+  chmod 700 secrets/registry
+  for f in "${REGISTRY_TOKENS[@]}"; do
+    [[ -s $f ]] || tr -d '\n' </proc/sys/kernel/random/uuid >"$f"
+    chmod 644 "$f"
+  done
+  echo "Tokens del registro de servicios generados: secrets/registry/"
+  created=true
+else
+  echo "Tokens del registro de servicios: ya existen"
 fi
 
 # En Linux el contenedor escribe como root: devuelve los archivos al dueño del repositorio

@@ -93,6 +93,7 @@ services:
     restart: unless-stopped
     environment:
       RATINGS_URL: http://ratings-service:8000
+      REGISTRY_URL: http://registry:8500
     networks:
       - services
     labels:
@@ -142,6 +143,40 @@ services:
       retries: 5
       start_period: 30s
 
+  registry:
+    image: hashicorp/consul:1.22.7
+    restart: unless-stopped
+    read_only: true
+    user: "100:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["/bin/sh", "/usr/local/bin/registry-entrypoint.sh"]
+    volumes:
+      - ./registry/entrypoint.sh:/usr/local/bin/registry-entrypoint.sh:ro
+      - ./registry/consul.hcl:/etc/consul/consul.hcl:ro
+    tmpfs:
+      - /consul/data:uid=100,gid=1000,mode=0700
+      - /tmp
+    secrets:
+      - registry_management
+      - registry_lobby
+      - registry_ratings
+    networks:
+      services:
+        ipv4_address: 10.251.0.4
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/ready && wget -qO- http://127.0.0.1:8500/v1/status/leader | grep -q 8300"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+      start_interval: 2s
+
   # Load Balancer + escalamiento horizontal (Prototipo 4, docs/p4/load-balancer.md y
   # docs/p4/escalamiento-horizontal.md): bololo_lobby corre en N réplicas sin estado propio
   # detrás de lobby-lb. Los eventos SSE viajan entre réplicas por el fanout lobby.sse y la
@@ -166,6 +201,8 @@ services:
       - "traefik.http.routers.lobby.entrypoints=web"
       - "traefik.http.services.lobby.loadbalancer.server.port=8000"
     depends_on:
+      registry:
+        condition: service_healthy
       lobby-manager:
         condition: service_healthy
     healthcheck:
@@ -196,9 +233,13 @@ services:
       FORWARDED_ALLOW_IPS: 10.251.0.3
       # N réplicas × 5 conexiones: con 10 réplicas se queda en la mitad del max_connections de PostgreSQL.
       DB_POOL_MAX: 5
+      REGISTRY_URL: http://registry:8500
+      REGISTRY_SERVICE: lobby-manager
+      REGISTRY_TOKEN_FILE: /run/secrets/registry_lobby
     secrets:
       - session_public_key
       - game_private_key
+      - registry_lobby
     networks:
       - services
       - lobby-data
@@ -315,6 +356,8 @@ services:
   ratings-service:
     build: ./ratings-service
     restart: unless-stopped
+    deploy:
+      replicas: ${RATINGS_REPLICAS:-2}
     environment:
       POSTGRES_HOST: ratings-postgres
       POSTGRES_USER: ${RATINGS_POSTGRES_USER:?Falta RATINGS_POSTGRES_USER en .env}
@@ -323,6 +366,11 @@ services:
       RABBITMQ_URL: amqp://${RABBITMQ_USER:?Falta RABBITMQ_USER en .env}:${RABBITMQ_PASSWORD:?Falta RABBITMQ_PASSWORD en .env}@rabbitmq:5672/
       # Igual que lobby-manager: las redirecciones salen con https:// detrás de Traefik.
       FORWARDED_ALLOW_IPS: 10.251.0.2
+      REGISTRY_URL: http://registry:8500
+      REGISTRY_SERVICE: ratings-service
+      REGISTRY_TOKEN_FILE: /run/secrets/registry_ratings
+    secrets:
+      - registry_ratings
     networks:
       - services
       - ratings-data
@@ -333,7 +381,12 @@ services:
       - "traefik.http.routers.ratings.entrypoints=web"
       - "traefik.http.routers.ratings.priority=30"
       - "traefik.http.services.ratings.loadbalancer.server.port=8000"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.path=/healthz"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.interval=2s"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.timeout=2s"
     depends_on:
+      init:
+        condition: service_completed_successfully
       ratings-postgres:
         condition: service_healthy
       rabbitmq-lb:
@@ -530,6 +583,12 @@ secrets:
   # Cookie de Erlang compartida por los nodos del clúster de RabbitMQ (bootstrap/init.sh).
   rabbitmq_erlang_cookie:
     file: ./secrets/rabbitmq/erlang.cookie
+  registry_management:
+    file: ./secrets/registry/management.token
+  registry_lobby:
+    file: ./secrets/registry/lobby.token
+  registry_ratings:
+    file: ./secrets/registry/ratings.token
 
 volumes:
   pg-data:

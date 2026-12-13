@@ -23,6 +23,7 @@ from .config import Settings
 from .db import create_pool
 from .errors import ApiError
 from .events import LobbyEvents
+from .registry import RegistrySettings, ServiceRegistration
 from .result_consumer import GameEndedConsumer
 from .game_client import GameLogicClient
 from .service import LobbyService, game_starting_for
@@ -64,6 +65,10 @@ def create_app(
             tasks.append(
                 asyncio.create_task(_publish_results(service, result_broker, settings.result_publish_interval_s))
             )
+        registry = RegistrySettings.from_env()
+        registration = ServiceRegistration(registry) if registry else None
+        if registration:
+            tasks.append(asyncio.create_task(registration.run()))
         try:
             yield
         finally:
@@ -71,6 +76,8 @@ def create_app(
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+            if registration:
+                await registration.deregister()
             if result_broker:
                 await result_broker.aclose()
             events.aclose()

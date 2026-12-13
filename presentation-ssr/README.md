@@ -12,7 +12,9 @@ clients remain responsible for interactive state and real-time communication.
 
 `/menu/` is rendered with data fetched on the server: the classic-mode
 leaderboard from the Ratings Service (`RATINGS_URL`, by default
-`http://ratings-service:8000`, over the internal network). The server writes
+`http://ratings-service:8000`, over the internal network). With `REGISTRY_URL`
+set, the healthy instances come from the service registry instead and
+`RATINGS_URL` is the fallback (`docs/p4/service-discovery.md`). The server writes
 it twice into the page:
 
 - as an HTML table inside `#ssr-shell`, so the first paint already shows it;

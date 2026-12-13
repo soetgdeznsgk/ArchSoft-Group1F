@@ -13,12 +13,16 @@ flowchart TB
   RP -- "HTTP, WebSocket (lista de rutas)" --> G[api-gateway<br/>Traefik]
   G -- "HTML con SSR" --> P[presentation-ssr<br/>Node.js]
   P -- "ranking (REST interno)" --> RS
+  P -- "instancias sanas de Ratings" --> REG[registry<br/>Consul]
+  LB -- "réplicas sanas del Lobby (DNS)" --> REG
+  L -- "se registra" --> REG
+  RS -- "se registra" --> REG
   G -- "REST, SSE" --> LB[lobby-lb<br/>HAProxy]
   LB -- "reparte (leastconn)" --> L[lobby-manager ×N<br/>FastAPI]
   G -- "registro / login" --> A[auth-service<br/>Java / Spring Boot]
   G -- WebSocket --> GL[game-logic<br/>Go]
   G -- "REST /api/bots/" --> B[bot-service<br/>Elixir / OTP]
-  G -- "REST /api/ratings/" --> RS[ratings-service<br/>FastAPI]
+  G -- "REST /api/ratings/" --> RS[ratings-service ×N<br/>FastAPI]
   B -- "REST, SSE" --> LB
   B -- WebSocket --> GL
   B -- "REST: sesión de bot" --> A
@@ -64,7 +68,7 @@ Convenciones:
 
 | Carpeta | Estado | Cómo usarlo |
 |---|---|---|
-| [`presentation-ssr/`](presentation-ssr) | HTML inicial SSR y assets de la presentación | `docker compose up --build` y abrir `https://localhost`. El servicio `init` genera solo las claves y el certificado si faltan; confiar una vez en la CA: ver [docs/deployment.md](docs/deployment.md) |
+| [`presentation-ssr/`](presentation-ssr) | HTML inicial SSR y assets de la presentación | La primera vez, `docker compose run --rm --build init`. Después, `docker compose up --build` y abrir `https://localhost`. El servicio `init` genera solo las claves y el certificado si faltan; confiar una vez en la CA: ver [docs/deployment.md](docs/deployment.md) |
 | [`presentation/`](presentation) | Assets y clientes web (p5.js) | Reutilizados por `presentation-ssr` |
 | [`auth-service/`](auth-service) | Emite todas las sesiones (invitados y cuentas, RS256), registro/login, Spring Security, BCrypt y bloqueo por intentos | Ver [auth-service/README.md](auth-service/README.md) |
 | [`game-logic/`](game-logic) | Motor, API interna, WebSocket y persistencia Redis | Ver [game-logic/README.md](game-logic/README.md) |
@@ -74,3 +78,4 @@ Convenciones:
 | [`reverse-proxy/`](reverse-proxy) | Nginx: único punto de entrada; TLS 1.2/1.3 con HSTS en :443, :80 solo redirige ([escenario 1](docs/p3/esc1_tested.md)); solo deja pasar las rutas públicas ([escenario 2](docs/p3/esc2.md)) | Ver su README |
 | [`api-gateway/`](api-gateway) | Traefik: enrutamiento por ruta hacia los servicios; sin puertos publicados, solo lo alcanza el proxy | Ver su README |
 | [`rabbitmq/`](rabbitmq) | `bololo_mq` como clúster Active/Active de 3 nodos RabbitMQ con colas quorum, detrás de un HAProxy (`rabbitmq-lb`, alias `rabbitmq`). Tolera la caída de un nodo ([Cluster Pattern, Prototipo 4](docs/p4/cluster_tested.md)) | `docker compose exec rabbitmq-1 rabbitmqctl cluster_status`; evidencia con `scripts/p4-cluster-evidence.sh` |
+| [`registry/`](registry) | `bololo_registry` (Consul): las réplicas de `lobby-manager` y `ratings-service` se registran solas; `lobby-lb` y `frontend` le preguntan cuáles están sanas ([Service Discovery, Prototipo 4](docs/p4/service-discovery.md)) | `./scripts/p4-sd-evidence.sh despues` |

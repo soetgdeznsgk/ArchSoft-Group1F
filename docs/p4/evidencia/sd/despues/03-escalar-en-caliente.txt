@@ -1,0 +1,28 @@
+# [17:53:49] Antes de escalar: 2 réplicas del Lobby
+# [17:53:49] Registro: lobby-manager
+  10.251.0.130:8000 passing
+  10.251.0.131:8000 passing
+$ docker inspect -f 'lobby-lb arrancó {{.State.StartedAt}}' $(docker compose ps -q lobby-lb)
+lobby-lb arrancó 2026-12-12T17:53:40.217175427Z
+
+$ docker compose up -d --no-deps --no-recreate --scale lobby-manager=4 lobby-manager 2>&1 | tail -1
+ Container bololo-sdtest-lobby-manager-3 Started 
+
+# [17:53:54] Tiempo hasta que lobby-lb atiende con las 4
+16.2 s
+# [17:54:10] Registro: lobby-manager
+  10.251.0.130:8000 passing
+  10.251.0.131:8000 passing
+  10.251.0.134:8000 passing
+  10.251.0.135:8000 passing
+
+# [17:54:12] Volver a 2: el apagado ordenado las retira del registro
+$ docker compose up -d --no-deps --no-recreate --scale lobby-manager=2 lobby-manager 2>&1 | tail -1
+ Container bololo-sdtest-lobby-manager-4 Removed 
+
+# [17:54:19] Registro: lobby-manager
+  10.251.0.130:8000 passing
+  10.251.0.131:8000 passing
+$ docker inspect -f 'lobby-lb arrancó {{.State.StartedAt}}' $(docker compose ps -q lobby-lb)
+lobby-lb arrancó 2026-12-12T17:53:40.217175427Z
+

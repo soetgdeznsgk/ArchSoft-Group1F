@@ -1,0 +1,32 @@
+# [18:06:59] Instancias de Ratings
+$ docker compose ps --format '{{.Name}} {{.Status}}' ratings-service lobby-manager
+bololo-sdtest-lobby-manager-1 Up 3 minutes (healthy)
+bololo-sdtest-lobby-manager-2 Up 3 minutes (healthy)
+bololo-sdtest-ratings-service-1 Up 43 seconds (healthy)
+bololo-sdtest-ratings-service-2 Up 43 seconds (healthy)
+
+# [18:07:00] Nombre lógico en el DNS de Docker: todas las IP, sin información de salud
+$ docker compose exec -T frontend getent ahostsv4 ratings-service | awk '{print $1}' | sort -u
+10.251.0.130
+10.251.0.132
+
+# [18:07:01] Registro de servicios: instancia, puerto y estado del chequeo de salud
+# [18:07:01] Registro: ratings-service
+  10.251.0.130:8000 passing
+  10.251.0.132:8000 passing
+# [18:07:02] Registro: lobby-manager
+  10.251.0.131:8000 passing
+  10.251.0.133:8000 passing
+
+# [18:07:02] lobby-lb toma las réplicas del registro (SRV _lobby-manager._tcp.service.consul)
+$ docker compose exec -T lobby-lb wget -qO- 'http://127.0.0.1:8404/stats;csv' | awk -F, '$1=="lobby_replicas" && $18 ~ /^UP/ {print $2, $18, $74}'
+lobby1 UP 10.251.0.133:8000
+lobby2 UP 10.251.0.131:8000
+respaldo1 UP 10.251.0.133:8000
+respaldo2 UP 10.251.0.131:8000
+BACKEND UP 
+
+# [18:07:03] Los clientes del Lobby siguen apuntando al balanceador, no a las réplicas
+$ docker compose config | grep 'LOBBY_URL'
+      LOBBY_URL: http://lobby-lb:8000
+

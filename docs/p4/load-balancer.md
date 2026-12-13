@@ -75,6 +75,8 @@ Las diapositivas del curso separan los dos casos: si el elemento **tiene estado*
 
 ### 3.3 Descubrimiento de réplicas
 
+> Desde `feature/p4-service-discovery` las réplicas salen del registro `bololo_registry`, y el DNS de Docker que describe esta sección queda como respaldo. Ver [`service-discovery.md`](service-discovery.md).
+
 HAProxy no tiene una lista fija de servidores: `server-template lobby 10 lobby-manager:8000` reserva 10 plazas y las llena con lo que responde el DNS de Docker para `lobby-manager`, que da una IP por réplica. Al escalar (`--scale lobby-manager=5`) las réplicas nuevas aparecen en el grupo en pocos segundos, sin reiniciar ni reconfigurar el balanceador ([`despues/05`](evidencia/lb/despues/05-escalar-en-caliente.txt)).
 
 ## 4. Opciones evaluadas y decisión
