@@ -9,17 +9,27 @@ const VIEW_FILES = {
   chameleon: "chameleon.html",
 };
 
+const RATINGS_READ_URL = process.env.RATINGS_READ_URL || "http://ratings-read:8000";
 const RATINGS_URL = process.env.RATINGS_URL || "http://ratings-service:8000";
 const DATA_TIMEOUT_MS = Number.parseInt(process.env.SSR_DATA_TIMEOUT_MS || "800", 10);
 const HEADERS = ["#", "Jugador", "Puntos", "Partidas", "Victorias"];
 
 const MAX_ATTEMPTS = 2;
 
-const resolveRatings = createDiscovery({
+const discover = (service, fallbackUrl) => createDiscovery({
   registryUrl: process.env.REGISTRY_URL,
-  service: "ratings-service",
-  fallbackUrl: RATINGS_URL,
+  service,
+  fallbackUrl,
 });
+const resolveRead = discover("ratings-read", RATINGS_READ_URL);
+const resolveWrite = discover("ratings-service", RATINGS_URL);
+
+// El menú lee de bololo_ratings_read, que consulta la réplica (docs/p4/replication.md). Si falla,
+// el segundo intento va a bololo_ratings, que consulta el primario.
+async function resolveRatings(read = resolveRead, write = resolveWrite) {
+  const [readers, writers] = await Promise.all([read(), write()]);
+  return [readers[0], ...writers];
+}
 
 async function requestLeaderboard(baseUrl) {
   try {
@@ -79,4 +89,4 @@ async function renderPage(page, viewsRoot) {
     .replace("<!--ssr:data-->", dataScript({ leaderboard }));
 }
 
-module.exports = { renderPage, fetchLeaderboard, rankingHtml, dataScript, escapeHtml };
+module.exports = { renderPage, fetchLeaderboard, resolveRatings, rankingHtml, dataScript, escapeHtml };

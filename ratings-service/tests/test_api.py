@@ -65,4 +65,4 @@ async def test_healthz_informa_el_estado_del_broker(ctx):
     r = await ctx.client.get("/healthz")
 
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "postgres": "ok", "broker": "down"}
+    assert r.json() == {"status": "ok", "postgres": "ok", "node": "primary", "broker": "down"}

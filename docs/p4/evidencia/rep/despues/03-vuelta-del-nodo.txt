@@ -1,0 +1,75 @@
+# [20:37:38] El primario viejo vuelve a encenderse. No puede quedar como segundo primario
+$ docker compose start ratings-postgres 2>/dev/null
+
+# [20:37:39] Tiempo hasta que replica del nuevo primario, está al día y acepta consultas
+  2.9 s
+$ docker compose logs --no-log-prefix --since 2026-12-13T20:37:38Z ratings-postgres | grep 'ratings-db:'
+ratings-db: ratings-postgres-replica fue promovido (línea de tiempo 2, la de este nodo es 1)
+ratings-db: copia de ratings-postgres-replica completa: este nodo arranca como réplica
+
+  ratings-postgres: réplica (hot standby)
+  ratings-postgres-replica: primario
+
+# [20:37:43] Los dos nodos tienen los mismos datos
+ratings-postgres=> SELECT count(*) AS partidas, (SELECT count(*) FROM rating_changes) AS cambios, (SELECT md5(string_agg(r::text, ',' ORDER BY account_id, mode)) FROM ratings r) AS ranking FROM processed_games
+165 | 290 | 198a57a8472e8825ea62b61ce2947d87
+
+ratings-postgres-replica=> SELECT count(*) AS partidas, (SELECT count(*) FROM rating_changes) AS cambios, (SELECT md5(string_agg(r::text, ',' ORDER BY account_id, mode)) FROM ratings r) AS ranking FROM processed_games
+165 | 290 | 198a57a8472e8825ea62b61ce2947d87
+
+# [20:37:44] Conmutación planeada, para devolver el papel de primario al nodo original, con tráfico
+$ time ./scripts/ratings-failover.sh
+Réplica: ratings-postgres. Primario que se reemplaza: ratings-postgres-replica
+ratings-postgres-replica apagado
+ratings-postgres es el primario
+ratings-postgres-replica volvió como réplica de ratings-postgres
+
+real	0m13.091s
+user	0m1.712s
+sys	0m1.059s
+
+  ratings-postgres: primario
+  ratings-postgres-replica: réplica (hot standby)
+
+# [20:38:28] Resultado por segundo y resumen
+  [20:37:45] menus=5 sin_ranking=0 más_lento=63 ms | api=5 fallidas=0 más_lento=45 ms
+  [20:37:46] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:47] menus=5 sin_ranking=0 más_lento=24 ms | api=5 fallidas=0 más_lento=20 ms
+  [20:37:48] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=23 ms
+  [20:37:49] menus=5 sin_ranking=0 más_lento=31 ms | api=5 fallidas=0 más_lento=25 ms
+  [20:37:50] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:37:51] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:37:52] menus=5 sin_ranking=0 más_lento=31 ms | api=5 fallidas=0 más_lento=18 ms
+  [20:37:53] menus=5 sin_ranking=0 más_lento=27 ms | api=5 fallidas=0 más_lento=19 ms
+  [20:37:54] menus=5 sin_ranking=0 más_lento=72 ms | api=5 fallidas=0 más_lento=21 ms
+  [20:37:55] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:37:56] menus=5 sin_ranking=0 más_lento=54 ms | api=5 fallidas=1 más_lento=86 ms
+  [20:37:57] menus=5 sin_ranking=0 más_lento=38 ms | api=5 fallidas=3 más_lento=72 ms
+  [20:37:58] menus=5 sin_ranking=0 más_lento=40 ms | api=5 fallidas=0 más_lento=38 ms
+  [20:37:59] menus=5 sin_ranking=0 más_lento=25 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:38:00] menus=5 sin_ranking=0 más_lento=21 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:38:01] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:02] menus=5 sin_ranking=0 más_lento=26 ms | api=5 fallidas=0 más_lento=23 ms
+  [20:38:03] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:04] menus=5 sin_ranking=0 más_lento=88 ms | api=5 fallidas=0 más_lento=84 ms
+  [20:38:05] menus=5 sin_ranking=0 más_lento=28 ms | api=5 fallidas=0 más_lento=62 ms
+  [20:38:06] menus=5 sin_ranking=0 más_lento=27 ms | api=5 fallidas=0 más_lento=20 ms
+  [20:38:07] menus=5 sin_ranking=0 más_lento=20 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:38:08] menus=5 sin_ranking=0 más_lento=24 ms | api=5 fallidas=0 más_lento=26 ms
+  [20:38:09] menus=5 sin_ranking=0 más_lento=36 ms | api=5 fallidas=0 más_lento=30 ms
+  [20:38:10] menus=5 sin_ranking=0 más_lento=14 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:11] menus=5 sin_ranking=0 más_lento=24 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:12] menus=5 sin_ranking=0 más_lento=14 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:38:13] menus=5 sin_ranking=0 más_lento=20 ms | api=5 fallidas=0 más_lento=9 ms
+  [20:38:14] menus=5 sin_ranking=0 más_lento=46 ms | api=5 fallidas=0 más_lento=44 ms
+  [20:38:15] menus=5 sin_ranking=0 más_lento=21 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:16] menus=5 sin_ranking=0 más_lento=13 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:38:17] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:38:18] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:38:19] menus=5 sin_ranking=0 más_lento=35 ms | api=5 fallidas=0 más_lento=33 ms
+  [20:38:20] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:38:21] menus=5 sin_ranking=0 más_lento=13 ms | api=5 fallidas=0 más_lento=8 ms
+  [20:38:22] menus=5 sin_ranking=0 más_lento=27 ms | api=5 fallidas=0 más_lento=17 ms
+  [20:38:23] menus=5 sin_ranking=0 más_lento=14 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:38:24] menus=5 sin_ranking=0 más_lento=37 ms | api=5 fallidas=0 más_lento=11 ms
+{"menus": 200, "menus_sin_ranking": 0, "api": 200, "api_fallidas": 4, "partidas_publicadas": 80, "partidas_en_el_ranking": 80}

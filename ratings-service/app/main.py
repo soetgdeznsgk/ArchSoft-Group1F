@@ -16,14 +16,15 @@ from fastapi.responses import JSONResponse
 from .api import public
 from .config import Settings
 from .consumer import ResultConsumer
-from .db import create_pool
+from .db import create_pool, keep_preferring_standby
 from .registry import RegistrySettings, ServiceRegistration
 from .service import RatingsService
 
 
 def create_app(settings: Settings | None = None, consume: bool = True) -> FastAPI:
-    """`consume=False` permite a las pruebas entregar los mensajes sin RabbitMQ."""
+    """`consume=False` permite a las pruebas entregar los mensajes sin RabbitMQ. En modo lectura nunca se consume."""
     settings = settings or Settings.from_env()
+    consume = consume and not settings.read_only
     logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 
     @asynccontextmanager
@@ -35,6 +36,8 @@ def create_app(settings: Settings | None = None, consume: bool = True) -> FastAP
         app.state.service = service
         app.state.consumer = consumer
         tasks = [asyncio.create_task(consumer.run())] if consume else []
+        if settings.read_only:
+            tasks.append(asyncio.create_task(keep_preferring_standby(pool, settings.read_refresh_s)))
         registry = RegistrySettings.from_env()
         registration = ServiceRegistration(registry) if registry else None
         if registration:
@@ -70,13 +73,20 @@ def create_app(settings: Settings | None = None, consume: bool = True) -> FastAP
 
     @app.get("/healthz", tags=["salud"])
     async def healthz() -> JSONResponse:
-        """Solo para Docker: no se publica en el gateway. Sin broker el servicio sigue sano: aún puede leer."""
-        broker = "ok" if app.state.consumer.connected else "down"
+        """Solo para Docker: no se publica en el gateway. Sin broker el servicio sigue sano: aún puede leer.
+
+        `node` dice qué nodo de la base atiende a esta instancia: primary o standby.
+        """
+        if settings.read_only:
+            broker = "unused"
+        else:
+            broker = "ok" if app.state.consumer.connected else "down"
         try:
-            await asyncio.wait_for(app.state.pool.fetchval("SELECT 1"), timeout=2)
+            standby = await asyncio.wait_for(app.state.pool.fetchval("SELECT pg_is_in_recovery()"), timeout=2)
         except Exception:
             return JSONResponse({"status": "unavailable", "postgres": "down", "broker": broker}, status_code=503)
-        return JSONResponse({"status": "ok", "postgres": "ok", "broker": broker})
+        node = "standby" if standby else "primary"
+        return JSONResponse({"status": "ok", "postgres": "ok", "node": node, "broker": broker})
 
     app.include_router(public)
     return app

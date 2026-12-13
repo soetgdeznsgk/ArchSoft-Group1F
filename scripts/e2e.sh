@@ -611,7 +611,7 @@ fake_register() {
   echo '{"Name":"ratings-service","ID":"intruso","Address":"10.251.0.200","Port":8000}' |
     docker compose exec -T registry sh -c "curl -s -o /dev/null -w '%{http_code}' -X PUT $1 -d @- http://registry:8500/v1/agent/service/register"
 }
-for svc in lobby-manager ratings-service; do
+for svc in lobby-manager ratings-service ratings-read; do
   check "el registro entrega todas las réplicas de $svc" "$(docker compose ps -q "$svc" | wc -l | tr -d ' ')" "$(discovered "$svc")"
 done
 check "nadie registra réplicas sin token" "403" "$(fake_register "")"
@@ -641,6 +641,51 @@ if [[ $(docker compose ps -q ratings-service | wc -l) -ge 2 ]]; then
 else
   skip "una réplica congelada sale del registro" "Ratings corre con una sola réplica"
 fi
+
+section "Replication Pattern: réplica de bololo_ratings_db (Prototipo 4, docs/p4/replication.md)"
+ratings_sql() {
+  docker compose exec -T "$1" sh -c 'psql -XAt -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"' sh "$2" 2>&1 </dev/null | tr -d '\r'
+}
+ratings_read_node() {
+  docker compose exec -T ratings-read python -c "import urllib.request
+print(urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5).read().decode())" 2>&1 | tr -d '\r' | tail -1
+}
+# Después de un ratings-failover.sh los papeles quedan invertidos: se averigua quién es quién.
+db_primary=ratings-postgres db_standby=ratings-postgres-replica
+if [[ "$(ratings_sql ratings-postgres 'SELECT pg_is_in_recovery()')" == t ]]; then
+  db_primary=ratings-postgres-replica db_standby=ratings-postgres
+fi
+check "hay un solo primario" "f t" \
+  "$(ratings_sql "$db_primary" 'SELECT pg_is_in_recovery()') $(ratings_sql "$db_standby" 'SELECT pg_is_in_recovery()')"
+check "la réplica recibe los cambios en flujo" "streaming" "$(ratings_sql "$db_primary" 'SELECT state FROM pg_stat_replication')"
+check "ratings-read lee de la réplica" '.*"node":"standby".*' "$(ratings_read_node)"
+check "la réplica no acepta escrituras" ".*read-only transaction.*" "$(ratings_sql "$db_standby" 'DELETE FROM ratings')"
+check "el usuario de ratings-read no tiene permiso de escritura" "f" \
+  "$(ratings_sql "$db_primary" "SELECT has_table_privilege('bololo_ratings_reader', 'ratings', 'INSERT, UPDATE, DELETE')")"
+check "ratings-read solo recibe sus secretos" "ratings_reader registry_ratings_read " "$(secrets_of ratings-read)"
+check "ratings-read no está en la red del broker" "bololo-integrado_ratings-data bololo-integrado_services " "$(networks_of ratings-read)"
+check "la réplica solo está en ratings-data" "bololo-integrado_ratings-data " "$(networks_of ratings-postgres-replica)"
+# Cae el primario, sin promover la réplica: las lecturas no se deben interrumpir.
+docker compose kill -s SIGKILL "$db_primary" >/dev/null 2>&1
+sleep 6
+missing=0
+for _ in 1 2 3 4 5 6; do
+  curl -s --max-time 5 "$BASE_URL/menu/" | grep -q 'El ranking no está disponible' && missing=$((missing + 1))
+done
+check "el menú conserva el ranking sin el primario" "0" "$missing"
+check "el ranking por el gateway responde sin el primario" "200" \
+  "$(http_code "$BASE_URL/api/ratings/leaderboard?mode=CLASSIC&limit=1")"
+docker compose start "$db_primary" >/dev/null 2>&1
+for _ in $(seq 1 30); do
+  [[ "$(ratings_sql "$db_primary" 'SELECT state FROM pg_stat_replication')" == streaming ]] && break
+  sleep 1
+done
+check "el primario vuelve y la réplica se reconecta sola" "f streaming" \
+  "$(ratings_sql "$db_primary" 'SELECT pg_is_in_recovery()') $(ratings_sql "$db_primary" 'SELECT state FROM pg_stat_replication')"
+for _ in $(seq 1 30); do
+  [[ "$(docker compose ps --format '{{.Health}}' ratings-service | sort -u)" == healthy ]] && break
+  sleep 1
+done
 
 section "Datos"
 check "redis exige contrasena" "NOAUTH.*" "$(docker compose exec -T redis sh -c 'unset REDISCLI_AUTH; redis-cli ping' 2>&1 | tr -d '\r')"

@@ -1,0 +1,94 @@
+# [20:36:23] Durante 70 s: 5 menús/s, 5 consultas/s por el gateway y 2 partidas terminadas/s.
+# [20:36:23] A los 10 s cae el primario
+$ docker compose exec -T ratings-service python - --segundos 70 < scripts/p4-rep-probe.py
+$ docker compose kill -s SIGKILL ratings-postgres 2>/dev/null; docker compose ps -a --format '{{.Service}} {{.Status}}' ratings-postgres
+ratings-postgres Exited (137) Less than a second ago
+
+# [20:37:01] Sin primario, las lecturas siguen en la réplica
+{"status":"ok","postgres":"ok","node":"standby","broker":"unused"}
+
+# [20:37:02] El operador promueve la réplica
+$ time ./scripts/ratings-failover.sh --sin-reincorporar
+Réplica: ratings-postgres-replica. Primario que se reemplaza: ratings-postgres
+ratings-postgres apagado
+ratings-postgres-replica es el primario
+
+real	0m5.393s
+user	0m0.908s
+sys	0m0.524s
+
+  ratings-postgres: no responde
+  ratings-postgres-replica: primario
+
+# [20:37:38] Resultado por segundo y resumen
+  [20:36:25] menus=5 sin_ranking=0 más_lento=67 ms | api=5 fallidas=0 más_lento=48 ms
+  [20:36:26] menus=5 sin_ranking=0 más_lento=17 ms | api=5 fallidas=0 más_lento=47 ms
+  [20:36:27] menus=5 sin_ranking=0 más_lento=22 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:36:28] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=20 ms
+  [20:36:29] menus=5 sin_ranking=0 más_lento=37 ms | api=5 fallidas=0 más_lento=29 ms
+  [20:36:30] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:36:31] menus=5 sin_ranking=0 más_lento=20 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:36:32] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=17 ms
+  [20:36:33] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:36:34] menus=5 sin_ranking=0 más_lento=31 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:36:35] menus=5 sin_ranking=0 más_lento=41 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:36:36] menus=5 sin_ranking=0 más_lento=27 ms | api=5 fallidas=3 más_lento=46 ms
+  [20:36:37] menus=5 sin_ranking=0 más_lento=17 ms | api=5 fallidas=3 más_lento=33 ms
+  [20:36:38] menus=5 sin_ranking=0 más_lento=25 ms | api=5 fallidas=1 más_lento=35 ms
+  [20:36:39] menus=5 sin_ranking=0 más_lento=92 ms | api=5 fallidas=0 más_lento=88 ms
+  [20:36:40] menus=5 sin_ranking=0 más_lento=22 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:36:41] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:36:42] menus=5 sin_ranking=0 más_lento=23 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:36:43] menus=5 sin_ranking=0 más_lento=23 ms | api=5 fallidas=0 más_lento=23 ms
+  [20:36:44] menus=5 sin_ranking=0 más_lento=45 ms | api=5 fallidas=0 más_lento=39 ms
+  [20:36:45] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:36:46] menus=5 sin_ranking=0 más_lento=17 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:36:47] menus=5 sin_ranking=0 más_lento=24 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:36:48] menus=5 sin_ranking=0 más_lento=22 ms | api=5 fallidas=0 más_lento=18 ms
+  [20:36:49] menus=5 sin_ranking=0 más_lento=38 ms | api=5 fallidas=0 más_lento=20 ms
+  [20:36:50] menus=5 sin_ranking=0 más_lento=55 ms | api=5 fallidas=0 más_lento=38 ms
+  [20:36:51] menus=5 sin_ranking=0 más_lento=68 ms | api=5 fallidas=0 más_lento=61 ms
+  [20:36:52] menus=5 sin_ranking=0 más_lento=25 ms | api=5 fallidas=0 más_lento=24 ms
+  [20:36:53] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=17 ms
+  [20:36:54] menus=5 sin_ranking=0 más_lento=57 ms | api=5 fallidas=0 más_lento=57 ms
+  [20:36:55] menus=5 sin_ranking=0 más_lento=20 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:36:56] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:36:57] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:36:58] menus=5 sin_ranking=0 más_lento=37 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:36:59] menus=5 sin_ranking=0 más_lento=78 ms | api=5 fallidas=0 más_lento=68 ms
+  [20:37:00] menus=5 sin_ranking=0 más_lento=17 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:37:01] menus=5 sin_ranking=0 más_lento=14 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:02] menus=5 sin_ranking=0 más_lento=34 ms | api=5 fallidas=0 más_lento=30 ms
+  [20:37:03] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:37:04] menus=5 sin_ranking=0 más_lento=41 ms | api=5 fallidas=0 más_lento=43 ms
+  [20:37:05] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:37:06] menus=5 sin_ranking=0 más_lento=25 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:37:07] menus=5 sin_ranking=0 más_lento=36 ms | api=5 fallidas=0 más_lento=30 ms
+  [20:37:08] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=18 ms
+  [20:37:09] menus=5 sin_ranking=0 más_lento=30 ms | api=5 fallidas=0 más_lento=23 ms
+  [20:37:10] menus=5 sin_ranking=0 más_lento=17 ms | api=5 fallidas=0 más_lento=45 ms
+  [20:37:11] menus=5 sin_ranking=0 más_lento=28 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:37:12] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=15 ms
+  [20:37:13] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:37:14] menus=5 sin_ranking=0 más_lento=35 ms | api=5 fallidas=0 más_lento=22 ms
+  [20:37:15] menus=5 sin_ranking=0 más_lento=22 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:16] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:17] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:18] menus=5 sin_ranking=0 más_lento=18 ms | api=5 fallidas=0 más_lento=16 ms
+  [20:37:19] menus=5 sin_ranking=0 más_lento=54 ms | api=5 fallidas=0 más_lento=36 ms
+  [20:37:20] menus=5 sin_ranking=0 más_lento=26 ms | api=5 fallidas=0 más_lento=17 ms
+  [20:37:21] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:22] menus=5 sin_ranking=0 más_lento=15 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:23] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:37:24] menus=5 sin_ranking=0 más_lento=30 ms | api=5 fallidas=0 más_lento=17 ms
+  [20:37:25] menus=5 sin_ranking=0 más_lento=31 ms | api=5 fallidas=0 más_lento=18 ms
+  [20:37:26] menus=5 sin_ranking=0 más_lento=19 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:37:27] menus=5 sin_ranking=0 más_lento=14 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:37:28] menus=5 sin_ranking=0 más_lento=28 ms | api=5 fallidas=0 más_lento=13 ms
+  [20:37:29] menus=5 sin_ranking=0 más_lento=40 ms | api=5 fallidas=0 más_lento=39 ms
+  [20:37:30] menus=5 sin_ranking=0 más_lento=16 ms | api=5 fallidas=0 más_lento=14 ms
+  [20:37:31] menus=5 sin_ranking=0 más_lento=20 ms | api=5 fallidas=0 más_lento=12 ms
+  [20:37:32] menus=5 sin_ranking=0 más_lento=24 ms | api=5 fallidas=0 más_lento=23 ms
+  [20:37:33] menus=5 sin_ranking=0 más_lento=21 ms | api=5 fallidas=0 más_lento=11 ms
+  [20:37:34] menus=5 sin_ranking=0 más_lento=46 ms | api=5 fallidas=0 más_lento=39 ms
+{"menus": 350, "menus_sin_ranking": 0, "api": 350, "api_fallidas": 7, "partidas_publicadas": 140, "partidas_en_el_ranking": 140}

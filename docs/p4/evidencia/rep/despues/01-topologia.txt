@@ -1,0 +1,17 @@
+# [20:36:20] Nodos de bololo_ratings_db
+$ docker compose ps --format '{{.Service}} {{.Status}}' ratings-postgres ratings-postgres-replica
+ratings-postgres Up 52 seconds (healthy)
+ratings-postgres-replica Up 40 seconds (healthy)
+
+  ratings-postgres: primario
+  ratings-postgres-replica: réplica (hot standby)
+
+# [20:36:21] El primario ve a la réplica conectada y al día
+ratings-postgres=> SELECT application_name, state, sync_state, pg_wal_lsn_diff(sent_lsn, replay_lsn) AS bytes_por_aplicar FROM pg_stat_replication
+ratings-postgres-replica | streaming | async | 0
+
+# [20:36:22] Retraso: se escribe en el primario y se pregunta en la réplica hasta verlo (20 veces)
+  mediana 3.7 ms, máximo 7.4 ms (incluye las dos consultas)
+
+# [20:36:23] bololo_ratings_read atiende desde la réplica
+{"status":"ok","postgres":"ok","node":"standby","broker":"unused"}

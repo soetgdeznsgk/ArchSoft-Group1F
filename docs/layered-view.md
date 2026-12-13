@@ -1,6 +1,6 @@
 # Vista de capas (Layered View) · Bololó
 
-Prototipo 3, actualizada en el Prototipo 4 (Cluster Pattern) · Equipo 1F. Diagrama editable: [`layered-view.drawio`](layered-view.drawio). Imagen: [`layered-view.png`](layered-view.png) (exportarla de nuevo desde el `.drawio` tras cada cambio).
+Prototipo 3, actualizada en el Prototipo 4 (Cluster Pattern, Load Balancer y Service Discovery) · Equipo 1F. Diagrama editable: [`layered-view.drawio`](layered-view.drawio). Imagen: [`layered-view.png`](layered-view.png) (exportarla de nuevo desde el `.drawio` tras cada cambio).
 
 ![Vista de capas de Bololó](layered-view.png)
 
@@ -35,7 +35,7 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 | Gris | Externo (navegador del jugador) |
 | Verde | Presentación (`bololo_web_ssr`) |
 | Rojo | Proxy y gateway |
-| Azul | Lógica |
+| Azul | Lógica y registro de servicios |
 | Naranja | Broker |
 | Morado | Datos |
 
@@ -44,7 +44,7 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 | Tier | Qué contiene | Por qué es un tier aparte |
 |---|---|---|
 | **T1 · Cliente** | El navegador del jugador (elemento externo, no es componente de BOLOLó) | Ejecuta el HTML, el JavaScript y p5.js que descarga de `bololo_web_ssr`. BOLOLó no despliega nada en el T1 |
-| **T2 · Servidor de aplicación** | `bololo_reverse_proxy`, `bololo_gat`, `bololo_web_ssr`, `bololo_auth`, `bololo_ratings`, `bololo_bots`, `bololo_lobby`, `bololo_game` | Contenedores de Compose sin estado propio: todo el estado está en el T3. Arriba el borde (proxy y gateway), abajo los servicios |
+| **T2 · Servidor de aplicación** | `bololo_reverse_proxy`, `bololo_gat`, `bololo_web_ssr`, `bololo_auth`, `bololo_ratings`, `bololo_bots`, `bololo_lobby`, `bololo_game`, `bololo_registry` | Contenedores de Compose sin estado propio: todo el estado está en el T3. Arriba el borde (proxy y gateway), en medio los servicios y abajo el registro que ellos usan |
 | **T3 · Datos y mensajería** | `bololo_auth_db`, `bololo_lobby_db`, `bololo_ratings_db` (PostgreSQL), `bololo_game_db` (Redis) y `bololo_mq` (clúster RabbitMQ de 3 nodos con su balanceador) | Servidores con volumen propio. Sobreviven a reinicios y a reemplazos del T2 |
 
 **Una sola pieza de presentación.** `bololo_web_ssr` genera el HTML inicial del menú y sirve los archivos de las tres pantallas (menú y salas, mesa Clásico y mesa Camaleón) y de las librerías del cliente. Esos archivos se ejecutan en el navegador, pero se versionan, se construyen y se despliegan junto con `bololo_web_ssr`, así que se documentan como parte de ese componente y no como componentes aparte.
@@ -54,6 +54,10 @@ La notación sigue los apuntes de la clase *Layered and Decomposition*. El jugad
 **`bololo_mq` es un clúster (Prototipo 4, [Cluster Pattern](p4/cluster_tested.md)).** Por dentro tiene dos capas. Arriba está **Balanceo**: `bololo_mq_lb` (HAProxy) recibe todas las conexiones AMQP y las reparte entre los nodos sanos. Abajo están los **Nodos del clúster**: tres segmentos simétricos, `rabbitmq-1`, `rabbitmq-2` y `rabbitmq-3`, cada uno con una réplica de las colas quorum. Para los servicios del T2 sigue siendo un solo componente: las flechas C13, C14 y C15 llegan a la capa de balanceo, y esa capa usa la de nodos. Los nodos se replican entre sí dentro de su capa.
 
 **`bololo_lobby` corre en réplicas (Prototipo 4, [Load Balancer](p4/load-balancer.md) y [escalamiento horizontal](p4/escalamiento-horizontal.md)).** Encima de sus capas hay una franja de **Balanceo**: `bololo_lobby_lb` (HAProxy) recibe las peticiones y los streams SSE del gateway y de los bots, y los reparte entre N réplicas iguales (3 por defecto). Todo lo que sigue debajo de la franja corre en cada réplica. Las flechas C4 y C8 llegan a esa franja. Las réplicas no guardan estado propio: los eventos de sala viajan por el fanout `lobby.sse` de `bololo_mq` (segmento *Fanout SSE*) y la presencia queda en `bololo_lobby_db`.
+
+**`bololo_registry` es un servicio de apoyo del T2 (Prototipo 4, [Service Discovery](p4/service-discovery.md)).** Es Consul, con solo configuración. Guarda en memoria qué réplicas de `bololo_lobby` y `bololo_ratings` existen y cuáles están sanas. Va en el T2 y no en el T3 porque no persiste nada: si se reinicia, las réplicas se registran otra vez. `bololo_ratings` también corre en réplicas (2 por defecto), y `bololo_web_ssr` elige una sana preguntándole al registro.
+
+**`bololo_ratings_db` tiene una réplica (Prototipo 4, [Replication Pattern](p4/replication.md)).** En el T3 son dos servidores PostgreSQL: la primaria, donde escribe `bololo_ratings`, y un *hot standby* de solo lectura. En el T2, `bololo_ratings_read` es el mismo código de `bololo_ratings` en modo lectura: tiene las mismas capas, pero no consume de RabbitMQ y consulta la réplica. Por eso los dos comparten una caja en el diagrama.
 
 Todo el T2 y el T3 corren hoy en un solo host Docker. La separación entre ellos la imponen las redes (escenarios 2 y 3), y la vista de despliegue muestra en qué contenedor queda cada elemento.
 
@@ -81,7 +85,7 @@ No tiene código propio, solo configuración. Las capas son las etapas por las q
 | Capa | Segmentos | Piezas |
 |---|---|---|
 | Transporte HTTP | — | `server.js` |
-| Enrutamiento y render | Rutas · Render SSR · Estáticos | `src/routes.js` (`/menu/`, `/ingame/`, `/chameleon/`) · `src/views.js` (pide el ranking a `bololo_ratings`, `views.js:16-18`, con *timeout* de 800 ms) · `src/static.js` (gzip, sin *path traversal*) |
+| Enrutamiento y render | Rutas · Render SSR · Estáticos | `src/routes.js` (`/menu/`, `/ingame/`, `/chameleon/`) · `src/views.js` (pide el ranking a `bololo_ratings_read`, con *timeout* de 800 ms y un reintento en `bololo_ratings`) y `src/discovery.js` (pregunta a `bololo_registry` qué réplicas están sanas) · `src/static.js` (gzip, sin *path traversal*) |
 | Plantillas y archivos del cliente | Plantillas · Archivos del cliente | `views/*.html` con los marcadores `ssr:ranking` y `ssr:data` · `public/menu`, `public/ingame`, `public/chameleon` y `public/libraries` (p5.js 1.10 y p5.sound, servidos en local, sin CDN) |
 
 Los archivos del cliente conservan su organización interna (vista, controlador o lógica de interfaz, y cliente de red: `api()`, `EventSource` y `GameSocket`), pero no son componentes de esta vista: son el contenido que `bololo_web_ssr` entrega. Las mesas son un **cliente delgado**: las reglas las decide `bololo_game`.
@@ -99,17 +103,17 @@ Los archivos del cliente conservan su organización interna (vista, controlador 
 | Capa | Segmentos | Piezas |
 |---|---|---|
 | Entradas | API REST · Consumidor AMQP | `api.py` (solo lectura) · `consumer.py` (`game.finished`, con DLQ) |
-| Servicio | — | `service.py` (`RatingsService`), `schemas.py`, `config.py` |
-| Dominio y datos | Dominio · Datos | `elo.py` (cálculo puro) · `db.py`, `schema.sql` (asyncpg) |
+| Servicio | — | `service.py` (`RatingsService`), `schemas.py`, `config.py` (`RATINGS_MODE`: escritura o solo lectura) |
+| Dominio, datos e integración | Dominio · Datos · Registro | `elo.py` (cálculo puro) · `db.py`, `schema.sql` (asyncpg) · `registry.py` (cada réplica se anuncia en `bololo_registry` y se retira al apagarse) |
 
 ### 3.6 `bololo_lobby` (T2, Python / FastAPI)
 
 | Capa | Segmentos | Piezas |
 |---|---|---|
-| Balanceo | — | `bololo_lobby_lb`: `lobby-manager/haproxy.cfg` (HAProxy 3.2.28, `leastconn`) delante de N réplicas. Todo lo de abajo corre en cada réplica |
+| Balanceo | — | `bololo_lobby_lb`: `lobby-manager/haproxy.cfg` (HAProxy 3.2.28, `leastconn`) delante de N réplicas, que encuentra por el DNS de `bololo_registry`. Todo lo de abajo corre en cada réplica |
 | Entradas | API REST y SSE · Consumidor AMQP | `api.py` (routers `/api` e `/internal`) · `result_consumer.py` (`game.ended`, con DLQ) |
 | Servicio y modelo | — | `service.py` (`LobbyService`), `modes.py`, `events.py` (entrega los eventos a los SSE de la réplica), `schemas.py`, `security.py` (verifica sesiones y firma tokens de partida), `errors.py` |
-| Datos e integración | Datos · Cliente de Game · Publicador AMQP · Fanout SSE | `db.py`, `schema.sql` (incluye la presencia, `last_seen`) · `game_client.py` (httpx con reintentos) · `broker.py` (*outbox* de `game.finished`, con `SKIP LOCKED` para que lo publique una sola réplica) · `broker.py` (`RabbitFanout`: exchange `lobby.sse`, una cola temporal por réplica) |
+| Datos e integración | Registro · Datos · Cliente de Game · Publicador AMQP · Fanout SSE | `registry.py` (cada réplica se anuncia en `bololo_registry`) · `db.py`, `schema.sql` (incluye la presencia, `last_seen`) · `game_client.py` (httpx con reintentos) · `broker.py` (*outbox* de `game.finished`, con `SKIP LOCKED` para que lo publique una sola réplica) · `broker.py` (`RabbitFanout`: exchange `lobby.sse`, una cola temporal por réplica) |
 
 `main.py` es la raíz de composición: crea el pool, los clientes y el consumidor, y arranca el bucle que publica el *outbox* (`main.py:63`, `:128`). No pertenece a ninguna capa.
 
@@ -137,6 +141,15 @@ Los archivos del cliente conservan su organización interna (vista, controlador 
 
 Los clientes declaran su contrato con `@callback` (`lobby_client.ex:11-17`, `auth_client.ex:9-12`), y las pruebas los reemplazan por *fakes*.
 
+### 3.9 `bololo_registry` (T2, Consul)
+
+No tiene código propio, solo configuración: `registry/consul.hcl` y `registry/entrypoint.sh`.
+
+| Capa | Segmentos | Piezas |
+|---|---|---|
+| Interfaces | HTTP · DNS | `:8500` (registro de las réplicas y consulta de `bololo_web_ssr`) · `:8600` (registros SRV que consulta `bololo_lobby_lb`) |
+| Catálogo y salud | — | Catálogo en memoria, una sola instancia. Revisa `/healthz` de cada réplica cada segundo y solo entrega las sanas |
+
 ## 4. Relaciones entre componentes
 
 Las flechas entre componentes también son *allowed-to-use*. El diagrama no les pone etiqueta para no saturarlo; el protocolo de cada una está en la vista C&C.
@@ -154,17 +167,20 @@ Las flechas entre componentes también son *allowed-to-use*. El diagrama no les 
 | 9 | `bololo_ratings` (Datos) | `bololo_ratings_db` | T2 → T3 | C16 |
 | 10 | `bololo_game` (Persistencia) | `bololo_game_db` | T2 → T3 | C19 |
 | 11 | `bololo_game` (Mensajería), `bololo_lobby` (Consumidor AMQP y Publicador) y `bololo_ratings` (Consumidor AMQP) | `bololo_mq` | T2 → T3 | C13, C14, C15 |
+| 12 | `bololo_web_ssr` (Render SSR), `bololo_ratings` (Registro) y `bololo_lobby` (Balanceo y Registro) | `bololo_registry` | de los servicios al registro, dentro del T2 | Nuevos, sin número todavía |
 
 En AMQP, RabbitMQ entrega los mensajes por *push*, pero la dependencia va del consumidor al broker: el consumidor abre la conexión y declara su cola. La relación también apunta hacia abajo.
 
-Grafo de los servicios del T2: SSR → Ratings; Bots → Auth, Lobby y Game; Lobby → Game. **Es acíclico.** El ciclo Lobby ↔ Game que existía se eliminó en el commit `4fcb57e`: Game publica `game.ended` en RabbitMQ en lugar de llamar al Lobby.
+Con el registro pasa algo parecido: Consul llama a `/healthz`, pero es cada réplica la que se registra y pide ese chequeo. El registro no necesita a ningún servicio para funcionar, así que la dependencia va de los servicios al registro.
+
+Grafo de los servicios del T2: SSR → Ratings y Registry; Bots → Auth, Lobby y Game; Lobby → Game y Registry; Ratings → Registry. **Es acíclico.** El ciclo Lobby ↔ Game que existía se eliminó en el commit `4fcb57e`: Game publica `game.ended` en RabbitMQ en lugar de llamar al Lobby.
 
 ## 5. Restricciones y excepciones
 
 | Restricción | Cómo se cumple | Excepciones conocidas |
 |---|---|---|
 | Cada pieza en una sola capa | Cada archivo, clase o paquete aparece una vez | En los archivos del cliente, `menu.js` y `chameleon.js` mezclan vista, estado y red en un solo archivo. Queda como deuda de la presentación |
-| Al menos dos capas | 3 tiers; cada componente con código tiene 3 o 4 capas | `bololo_gat` tiene 2, porque es solo configuración |
+| Al menos dos capas | 3 tiers; cada componente con código tiene 3 o 4 capas | `bololo_gat` y `bololo_registry` tienen 2, porque son solo configuración |
 | Sin relaciones hacia arriba | Todas las flechas bajan o van a otro componente del mismo tier | Ninguna |
 | Saltar capas solo si se declara | `bololo_game`: Aplicación → Infraestructura, declarada como `«allowed to use below»` | Atajos menores, no dibujados: `AuthController` usa `JdbcTemplate` para `/healthz` (`AuthController.java:57`), saltándose el servicio; `router.ex` usa `ApiError` de Soporte; los puertos de `app.go` usan el tipo `redisstore.Record` del adaptador (`app.go:36`) |
 
@@ -179,6 +195,7 @@ Grafo de los servicios del T2: SSR → Ratings; Bots → Auth, Lobby y Game; Lob
 | **Reverse Proxy + API Gateway** en el borde del T2 | `bololo_reverse_proxy` filtra y limita; `bololo_gat` enruta (escenarios 2 y 5) |
 | **Publish-Subscribe** hacia el T3 | `bololo_mq`, exchange `bololo.events` |
 | **Cluster** (Active/Active, 3 nodos simétricos) | `bololo_mq`: balanceador + 3 nodos RabbitMQ con colas quorum (Prototipo 4, [`p4/cluster_tested.md`](p4/cluster_tested.md)) |
+| **Service Discovery** | `bololo_registry`: las réplicas de `bololo_lobby` y `bololo_ratings` se registran; `bololo_lobby_lb` y `bololo_web_ssr` consultan cuáles están sanas (Prototipo 4, [`p4/service-discovery.md`](p4/service-discovery.md)) |
 | **Base de datos por servicio** | Cada almacén del T3 tiene un solo dueño en el T2 |
 
 **Atributos de calidad que favorece esta estructura:**
