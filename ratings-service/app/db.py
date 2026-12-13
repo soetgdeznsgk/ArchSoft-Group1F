@@ -15,6 +15,13 @@ SCHEMA = (Path(__file__).parent / "schema.sql").read_text(encoding="utf-8")
 SCHEMA_LOCK = 7_200_001
 
 
+async def keep_preferring_standby(pool: asyncpg.Pool, interval_s: float) -> None:
+    """Si la réplica cae, las lecturas pasan al primario. Renovar las conexiones las devuelve a la réplica."""
+    while True:
+        await asyncio.sleep(interval_s)
+        await pool.expire_connections()
+
+
 async def create_pool(settings: Settings) -> asyncpg.Pool:
     """Abre el pool reintentando: depends_on solo garantiza Postgres al arrancar."""
     loop = asyncio.get_running_loop()
@@ -31,6 +38,8 @@ async def create_pool(settings: Settings) -> asyncpg.Pool:
             await asyncio.sleep(delay)
             delay = min(delay * 2, 5)
 
+    if settings.read_only:
+        return pool
     async with pool.acquire() as conn, conn.transaction():
         await conn.execute("SELECT pg_advisory_xact_lock($1)", SCHEMA_LOCK)
         await conn.execute(SCHEMA)

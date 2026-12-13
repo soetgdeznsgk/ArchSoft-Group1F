@@ -124,8 +124,8 @@ Ratings ya admitía réplicas sin cambios: `processed_games` hace idempotente el
 | Vista | Cambio |
 |---|---|
 | **C&C** | (1) Componente nuevo `bololo_registry`. (2) Conectores nuevos `bololo_lobby → bololo_registry` y `bololo_ratings → bololo_registry` (HTTP, registro). (3) `bololo_registry → bololo_lobby` y `→ bololo_ratings` (HTTP, chequeo de salud). (4) `bololo_lobby_lb → bololo_registry` (DNS). (5) `bololo_web_ssr → bololo_registry` (HTTP, consulta). (6) `bololo_ratings` se marca `×N` |
-| **Despliegue** | Contenedor `registry` (`hashicorp/consul:1.22.7`) en `services`, IP `10.251.0.4`, con `bololo_registry` `«deployed_in»` en él. `ratings-service` pasa a réplicas ×N. 21 contenedores y 8 secretos. Los `.md` están al día; **falta dibujarlo en `deployment-view.drawio`** |
-| **Capas** | `bololo_registry` como servicio de apoyo del T2. Segmento "Registro" en Datos e integración del Lobby y de Ratings. **Falta dibujarlo en `layered-view.drawio`** |
+| **Despliegue** | Contenedor `registry` (`hashicorp/consul:1.22.7`) en `services`, IP `10.251.0.4`, con `bololo_registry` `«deployed_in»` en él. `ratings-service` pasa a réplicas ×N. 21 contenedores y 8 secretos. Dibujado en [`deployment-view.drawio`](../deployment-view.drawio) |
+| **Capas** | `bololo_registry` como servicio de apoyo del T2. Segmento "Registro" en Datos e integración del Lobby y de Ratings. Dibujado en [`layered-view.drawio`](../layered-view.drawio) |
 | **Descomposición** | Sin cambios: es infraestructura |
 
 ## 7. Evidencia: antes y después
@@ -203,7 +203,7 @@ Bajar los 3 s de espera del chequeo detectaría antes la falla, pero sacaría r�
 1. **El registro es una sola instancia.** Su caída no corta el servicio (§7.4), pero mientras dura no se ven réplicas nuevas. En producción serían 3 servidores Consul.
 2. **`auth` y `game-logic` no se registran.** Al replicarlos habría que sumarlos.
 3. **Primera consulta lenta.** Una réplica de Ratings recién arrancada tardó 550 a 765 ms en su primera consulta, cerca de los 800 ms que espera `frontend`. Ya pasaba en `main`.
-4. **La base de Ratings sigue siendo única.** Este escenario cubre la caída de una instancia del servicio, no la de `ratings-postgres`.
+4. **Este escenario no cubre la base de Ratings**, solo las instancias del servicio. La caída de `ratings-postgres` la cubre el escenario de confiabilidad 1 ([`replication.md`](replication.md)).
 
 ## 10. Cómo usarlo (equipo)
 

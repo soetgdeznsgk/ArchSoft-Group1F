@@ -1,0 +1,45 @@
+# [20:39:23] ratings-read usa bololo_ratings_reader: puede leer
+# ratings-read (standby)=> SELECT current_user || ' lee ' || count(*) || ' partidas' FROM processed_games
+bololo_ratings_reader lee 345 partidas
+
+# [20:39:24] No puede escribir: ni en la réplica, ni en el primario
+# ratings-read (standby)=> UPDATE ratings SET rating = 9999
+ReadOnlySQLTransactionError: cannot execute UPDATE in a read-only transaction
+
+# ratings-read (primary)=> UPDATE ratings SET rating = 9999
+InsufficientPrivilegeError: permission denied for table ratings
+
+# [20:39:26] La réplica rechaza escrituras incluso del dueño de la base
+ratings-postgres-replica=> DELETE FROM ratings
+ERROR:  cannot execute DELETE in a read-only transaction
+
+# [20:39:26] bololo_replicator solo replica: con su contraseña no puede abrir la base ni consultar tablas
+$ docker compose exec -T ratings-postgres-replica sh -c 'PGPASSWORD=$(cat /run/secrets/ratings_replication) psql -h ratings-postgres -U bololo_replicator -d "$POSTGRES_DB" -c "SELECT * FROM ratings"'
+psql: error: connection to server at "ratings-postgres" (192.168.16.2), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "192.168.16.3", user "bololo_replicator", database "bololo_ratings", no encryption
+
+# [20:39:27] Sin la contraseña no se puede replicar
+$ docker compose exec -T ratings-postgres-replica sh -c 'PGPASSWORD=otra psql "host=ratings-postgres user=bololo_replicator replication=true" -c IDENTIFY_SYSTEM'
+psql: error: connection to server at "ratings-postgres" (192.168.16.2), port 5432 failed: FATAL:  password authentication failed for user "bololo_replicator"
+
+# [20:39:27] Los nodos solo están en ratings-data y no publican puertos
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}puertos={{.HostConfig.PortBindings}}' $(docker compose ps -q ratings-postgres)
+bololo-reptest_ratings-data puertos=map[]
+
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}puertos={{.HostConfig.PortBindings}}' $(docker compose ps -q ratings-postgres-replica)
+bololo-reptest_ratings-data puertos=map[]
+
+# [20:39:28] ratings-read no está en la red del broker y recibe solo sus secretos
+$ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' $(docker compose ps -q ratings-read)
+bololo-reptest_ratings-data bololo-reptest_services 
+
+$ docker compose exec -T ratings-read ls /run/secrets
+ratings_reader
+registry_ratings_read
+
+# [20:39:28] Las contraseñas nuevas no están en variables de entorno ni en los logs
+$ docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $(docker compose ps -q ratings-postgres ratings-postgres-replica ratings-read) | grep -c -F -f secrets/ratings-db/replication.password -f secrets/ratings-db/reader.password
+0
+
+$ docker compose logs ratings-postgres ratings-postgres-replica ratings-read | grep -c -F -f secrets/ratings-db/replication.password -f secrets/ratings-db/reader.password
+0
+

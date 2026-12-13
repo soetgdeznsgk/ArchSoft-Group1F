@@ -4,6 +4,7 @@
 #   api-gateway/certs/bololo.*   certificado TLS del borde (scripts/gen-certs.sh)
 #   secrets/rabbitmq/erlang.cookie  cookie compartida por los nodos del clúster de RabbitMQ
 #   secrets/registry/*.token     tokens de Consul: administración y registro de cada servicio
+#   secrets/ratings-db/*.password  usuarios de replicación y de solo lectura de bololo_ratings_db
 # Corre como servicio "init" antes que reverse-proxy, auth, lobby-manager, game-logic y
 # los nodos rabbitmq-1..3.
 # Si los archivos ya existen no cambia nada, así que se puede ejecutar en cada "up".
@@ -15,11 +16,12 @@ KEYS=(secrets/jwt/session-private.pem secrets/jwt/session-public.pem
 CERTS=(api-gateway/certs/bololo.crt api-gateway/certs/bololo.key)
 COOKIE=secrets/rabbitmq/erlang.cookie
 REGISTRY_TOKENS=(secrets/registry/management.token secrets/registry/lobby.token
-                 secrets/registry/ratings.token)
+                 secrets/registry/ratings.token secrets/registry/ratings_read.token)
+RATINGS_DB_PASSWORDS=(secrets/ratings-db/replication.password secrets/ratings-db/reader.password)
 
 # Si el stack arrancó alguna vez sin estos archivos, Docker creó en su lugar carpetas
 # vacías con el mismo nombre, y los contenedores fallan con "is a directory".
-for f in "${KEYS[@]}" "${CERTS[@]}" "$COOKIE" "${REGISTRY_TOKENS[@]}"; do
+for f in "${KEYS[@]}" "${CERTS[@]}" "$COOKIE" "${REGISTRY_TOKENS[@]}" "${RATINGS_DB_PASSWORDS[@]}"; do
   if [[ -d $f ]]; then
     if rmdir "$f" 2>/dev/null; then
       echo "Carpeta vacía eliminada: $f"
@@ -82,6 +84,21 @@ if missing "${REGISTRY_TOKENS[@]}"; then
   created=true
 else
   echo "Tokens del registro de servicios: ya existen"
+fi
+
+# Contraseñas de los usuarios de replicación y de solo lectura de bololo_ratings_db
+# (docs/p4/replication.md). ratings-read corre sin privilegios: mismos permisos que los tokens.
+if missing "${RATINGS_DB_PASSWORDS[@]}"; then
+  mkdir -p secrets/ratings-db
+  chmod 700 secrets/ratings-db
+  for f in "${RATINGS_DB_PASSWORDS[@]}"; do
+    [[ -s $f ]] || openssl rand -hex 32 | tr -d '\n' >"$f"
+    chmod 644 "$f"
+  done
+  echo "Contraseñas de la replicación de Ratings generadas: secrets/ratings-db/"
+  created=true
+else
+  echo "Contraseñas de la replicación de Ratings: ya existen"
 fi
 
 # En Linux el contenedor escribe como root: devuelve los archivos al dueño del repositorio

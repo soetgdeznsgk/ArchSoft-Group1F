@@ -11,7 +11,7 @@
 set -eu
 
 SECRETS=/run/secrets
-for name in registry_management registry_lobby registry_ratings; do
+for name in registry_management registry_lobby registry_ratings registry_ratings_read; do
   if [ ! -s "$SECRETS/$name" ]; then
     echo "ERROR: falta el secreto $SECRETS/$name (lo genera el servicio init)" >&2
     exit 1
@@ -32,7 +32,7 @@ printf '{"acl":{"tokens":{"initial_management":"%s","agent":"%s"}}}' "$managemen
   consul acl token update -accessor-id 00000000-0000-0000-0000-000000000002 \
     -append-policy-name discovery >/dev/null
 
-  for pair in lobby:lobby-manager ratings:ratings-service; do
+  for pair in lobby:lobby-manager ratings:ratings-service ratings_read:ratings-read; do
     service="${pair#*:}"
     consul acl policy create -name "register-$service" \
       -rules "service \"$service\" { policy = \"write\" }" >/dev/null

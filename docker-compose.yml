@@ -92,6 +92,7 @@ services:
       dockerfile: presentation-ssr/Dockerfile
     restart: unless-stopped
     environment:
+      RATINGS_READ_URL: http://ratings-read:8000
       RATINGS_URL: http://ratings-service:8000
       REGISTRY_URL: http://registry:8500
     networks:
@@ -163,6 +164,7 @@ services:
       - registry_management
       - registry_lobby
       - registry_ratings
+      - registry_ratings_read
     networks:
       services:
         ipv4_address: 10.251.0.4
@@ -359,7 +361,7 @@ services:
     deploy:
       replicas: ${RATINGS_REPLICAS:-2}
     environment:
-      POSTGRES_HOST: ratings-postgres
+      POSTGRES_HOST: ratings-postgres,ratings-postgres-replica
       POSTGRES_USER: ${RATINGS_POSTGRES_USER:?Falta RATINGS_POSTGRES_USER en .env}
       POSTGRES_PASSWORD: ${RATINGS_POSTGRES_PASSWORD:?Falta RATINGS_POSTGRES_PASSWORD en .env}
       POSTGRES_DB: ${RATINGS_POSTGRES_DB:?Falta RATINGS_POSTGRES_DB en .env}
@@ -399,24 +401,94 @@ services:
       start_period: 15s
       start_interval: 2s
 
-  ratings-postgres:
-    image: postgres:16.15-alpine
+  ratings-read:
+    build: ./ratings-service
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${RATINGS_POSTGRES_USER:?Falta RATINGS_POSTGRES_USER en .env}
-      POSTGRES_PASSWORD: ${RATINGS_POSTGRES_PASSWORD:?Falta RATINGS_POSTGRES_PASSWORD en .env}
+      RATINGS_MODE: read
+      POSTGRES_HOST: ratings-postgres-replica,ratings-postgres
+      POSTGRES_USER: bololo_ratings_reader
+      POSTGRES_PASSWORD_FILE: /run/secrets/ratings_reader
       POSTGRES_DB: ${RATINGS_POSTGRES_DB:?Falta RATINGS_POSTGRES_DB en .env}
-    volumes:
-      - ratings-pg-data:/var/lib/postgresql/data
+      FORWARDED_ALLOW_IPS: 10.251.0.2
+      REGISTRY_URL: http://registry:8500
+      REGISTRY_SERVICE: ratings-read
+      REGISTRY_TOKEN_FILE: /run/secrets/registry_ratings_read
+    secrets:
+      - ratings_reader
+      - registry_ratings_read
     networks:
+      - services
       - ratings-data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.ratings.rule=PathPrefix(`/api/ratings/`)"
+      - "traefik.http.routers.ratings.entrypoints=web"
+      - "traefik.http.routers.ratings.priority=30"
+      - "traefik.http.services.ratings.loadbalancer.server.port=8000"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.path=/healthz"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.interval=2s"
+      - "traefik.http.services.ratings.loadbalancer.healthcheck.timeout=2s"
+    depends_on:
+      ratings-service:
+        condition: service_healthy
+      ratings-postgres-replica:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
       interval: 10s
       timeout: 3s
       retries: 5
-      start_period: 20s
+      start_period: 15s
       start_interval: 2s
+
+  ratings-postgres:
+    <<: &ratings-db-node
+      image: postgres:16.15-alpine
+      restart: unless-stopped
+      entrypoint: ["/bin/bash", "/usr/local/bin/ratings-db-entrypoint.sh"]
+      secrets:
+        - ratings_replication
+        - ratings_reader
+      networks:
+        - ratings-data
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+        interval: 10s
+        timeout: 3s
+        retries: 5
+        start_period: 60s
+        start_interval: 2s
+    hostname: ratings-postgres
+    environment:
+      <<: &ratings-db-env
+        POSTGRES_USER: ${RATINGS_POSTGRES_USER:?Falta RATINGS_POSTGRES_USER en .env}
+        POSTGRES_PASSWORD: ${RATINGS_POSTGRES_PASSWORD:?Falta RATINGS_POSTGRES_PASSWORD en .env}
+        POSTGRES_DB: ${RATINGS_POSTGRES_DB:?Falta RATINGS_POSTGRES_DB en .env}
+      INITIAL_ROLE: primary
+      PEER: ratings-postgres-replica
+    volumes:
+      - ratings-pg-data:/var/lib/postgresql/data
+      - &ratings-db-entrypoint ./ratings-db/entrypoint.sh:/usr/local/bin/ratings-db-entrypoint.sh:ro
+      - &ratings-db-hba ./ratings-db/pg_hba.conf:/etc/bololo/pg_hba.conf:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  ratings-postgres-replica:
+    <<: *ratings-db-node
+    hostname: ratings-postgres-replica
+    environment:
+      <<: *ratings-db-env
+      INITIAL_ROLE: standby
+      PEER: ratings-postgres
+    volumes:
+      - ratings-pg-replica-data:/var/lib/postgresql/data
+      - *ratings-db-entrypoint
+      - *ratings-db-hba
+    depends_on:
+      ratings-postgres:
+        condition: service_healthy
 
   # Cluster Pattern (Prototipo 4, docs/p4/cluster_tested.md): bololo_mq corre en un clúster
   # Active/Active de 3 nodos RabbitMQ simétricos (rabbitmq-1..3) con colas quorum, que
@@ -589,11 +661,18 @@ secrets:
     file: ./secrets/registry/lobby.token
   registry_ratings:
     file: ./secrets/registry/ratings.token
+  registry_ratings_read:
+    file: ./secrets/registry/ratings_read.token
+  ratings_replication:
+    file: ./secrets/ratings-db/replication.password
+  ratings_reader:
+    file: ./secrets/ratings-db/reader.password
 
 volumes:
   pg-data:
   auth-pg-data:
   ratings-pg-data:
+  ratings-pg-replica-data:
   rabbitmq-1-data:
   rabbitmq-2-data:
   rabbitmq-3-data:
