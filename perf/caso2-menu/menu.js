@@ -4,6 +4,7 @@ import exec from 'k6/execution';
 import { Counter } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'https://localhost';
+const PROXY_IP = __ENV.PROXY_IP;
 const RUTA = '/menu/';
 const VUS = Number(__ENV.VUS || 1);
 const RAMPA = __ENV.RAMPA || '15s';
@@ -18,6 +19,7 @@ const degradadas = new Counter('paginas_degradadas');
 const completas = new Counter('paginas_completas');
 
 export const options = {
+  hosts: PROXY_IP ? { localhost: PROXY_IP } : undefined,
   scenarios: {
     menu: {
       executor: 'ramping-vus',
@@ -32,15 +34,13 @@ export const options = {
   },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
   thresholds: {
-    'http_req_duration{fase:sostenida}': ['max>=0'],
-    'http_req_failed{fase:sostenida}': ['rate>=0'],
-    'http_reqs{fase:sostenida}': ['count>=0'],
-    'errores_sin_respuesta{fase:sostenida}': ['count>=0'],
-    'errores_4xx{fase:sostenida}': ['count>=0'],
-    'errores_5xx{fase:sostenida}': ['count>=0'],
-    'errores_cuerpo{fase:sostenida}': ['count>=0'],
-    'paginas_degradadas{fase:sostenida}': ['count>=0'],
-    'paginas_completas{fase:sostenida}': ['count>=0'],
+    'http_req_duration{fase:sostenida}': ['p(95)<1000'],
+    'http_req_failed{fase:sostenida}': ['rate<0.01'],
+    'http_reqs{fase:sostenida}': ['count>0'],
+    'errores_sin_respuesta{fase:sostenida}': ['count<1'],
+    'errores_4xx{fase:sostenida}': ['count<1'],
+    'errores_5xx{fase:sostenida}': ['count<1'],
+    'errores_cuerpo{fase:sostenida}': ['count<1'],
   },
 };
 
