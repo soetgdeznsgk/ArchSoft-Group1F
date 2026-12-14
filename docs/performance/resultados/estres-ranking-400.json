@@ -1,0 +1,214 @@
+{
+    "metrics": {
+        "http_req_failed{fase:sostenida}": {
+            "passes": 0,
+            "fails": 23572,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_reqs{fase:sostenida}": {
+            "count": 23572,
+            "rate": 310.0864020401648,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "max": 23.652182,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 0.19659504000000055,
+            "avg": 0.005809544397502523,
+            "min": 0
+        },
+        "errores_4xx{fase:sostenida}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count<1": false
+            }
+        },
+        "errores_cuerpo": {
+            "count": 0,
+            "rate": 0
+        },
+        "http_req_waiting": {
+            "max": 513.628424,
+            "p(90)": 37.961917200000016,
+            "p(95)": 61.80893109999997,
+            "p(99)": 159.61190984000015,
+            "avg": 16.953528505028423,
+            "min": 1.927083,
+            "med": 6.878598
+        },
+        "checks": {
+            "passes": 53494,
+            "fails": 0,
+            "value": 1
+        },
+        "errores_4xx": {
+            "count": 0,
+            "rate": 0
+        },
+        "errores_5xx": {
+            "count": 0,
+            "rate": 0
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 26747,
+            "value": 0
+        },
+        "vus": {
+            "min": 25,
+            "max": 400,
+            "value": 64
+        },
+        "http_req_duration": {
+            "avg": 17.195999048491483,
+            "min": 2.046666,
+            "med": 7.133276,
+            "max": 514.892487,
+            "p(90)": 38.17994440000001,
+            "p(95)": 62.127114399999854,
+            "p(99)": 159.98620394000014
+        },
+        "errores_cuerpo{fase:sostenida}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count<1": false
+            }
+        },
+        "iterations": {
+            "count": 26747,
+            "rate": 351.85308821348576
+        },
+        "errores_5xx{fase:sostenida}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count<1": false
+            }
+        },
+        "errores_sin_respuesta{fase:sostenida}": {
+            "count": 0,
+            "rate": 0,
+            "thresholds": {
+                "count<1": false
+            }
+        },
+        "http_req_receiving": {
+            "min": 0.012916,
+            "med": 0.107306,
+            "max": 9.51228,
+            "p(90)": 0.21379180000000003,
+            "p(95)": 0.26316819999999996,
+            "p(99)": 0.41829966000000035,
+            "avg": 0.1282463099039144
+        },
+        "http_reqs": {
+            "count": 26747,
+            "rate": 351.85308821348576
+        },
+        "http_req_blocked": {
+            "med": 0.0005,
+            "max": 24.658158,
+            "p(90)": 0.000897,
+            "p(95)": 0.001068,
+            "p(99)": 1.4681448600000016,
+            "avg": 0.030809416607470087,
+            "min": 0.000097
+        },
+        "errores_sin_respuesta": {
+            "count": 0,
+            "rate": 0
+        },
+        "vus_max": {
+            "value": 400,
+            "min": 400,
+            "max": 400
+        },
+        "http_req_sending": {
+            "avg": 0.11422423355890449,
+            "min": 0.018977,
+            "med": 0.093428,
+            "max": 7.414755,
+            "p(90)": 0.1740026,
+            "p(95)": 0.22018219999999963,
+            "p(99)": 0.434662000000001
+        },
+        "data_sent": {
+            "count": 1643292,
+            "rate": 21617.279135473716
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 2.046666,
+            "med": 7.133276,
+            "max": 514.892487,
+            "p(90)": 38.17994440000001,
+            "p(95)": 62.127114399999854,
+            "p(99)": 159.98620394000014,
+            "avg": 17.195999048491483
+        },
+        "data_received": {
+            "count": 61207814,
+            "rate": 805180.3334466157
+        },
+        "http_req_duration{fase:sostenida}": {
+            "avg": 18.729359874257685,
+            "min": 2.046666,
+            "med": 8.046836500000001,
+            "max": 514.892487,
+            "p(90)": 41.55610750000002,
+            "p(95)": 66.54113495000001,
+            "p(99)": 164.2021499400003,
+            "thresholds": {
+                "p(95)<1000": false
+            }
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0.021745277750775793,
+            "min": 0,
+            "med": 0,
+            "max": 6.30732,
+            "p(90)": 0,
+            "p(95)": 0,
+            "p(99)": 1.0796536400000014
+        },
+        "iteration_duration": {
+            "min": 1002.376444,
+            "med": 1008.009455,
+            "max": 1515.15932,
+            "p(90)": 1038.8540328000001,
+            "p(95)": 1062.89791,
+            "p(99)": 1160.9427467,
+            "avg": 1018.0143927496921
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "status 200": {
+                    "name": "status 200",
+                    "path": "::status 200",
+                    "id": "fad9fa412b86fcb03bee97c80dcd61f1",
+                    "passes": 26747,
+                    "fails": 0
+                },
+                "trae la lista players": {
+                    "path": "::trae la lista players",
+                    "id": "89bf14eb774f9eaf4e00881fd3492672",
+                    "passes": 26747,
+                    "fails": 0,
+                    "name": "trae la lista players"
+                }
+            }
+    }
+}
