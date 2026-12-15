@@ -237,11 +237,13 @@ docker compose up -d --no-recreate --scale lobby-manager=5 lobby-manager   # esc
 docker compose exec -T lobby-manager python - --rondas 10 --salas 15 < scripts/p4-lb-probe.py
 ./scripts/e2e.sh                                            # sección "Load Balancer y escalamiento horizontal"
 ./scripts/p4-lb-evidence.sh despues                         # regenera la evidencia (~3 min)
+bash scripts/live-reliability.sh                            # compara caída con 1 réplica y tolerancia con 3
 ```
 
 - Para simular una caída: `docker kill <id de una réplica>` (`docker compose ps -q lobby-manager`). Para que vuelva: `docker start <id>`.
 - `docker compose exec lobby-manager ...` entra a la réplica 1. Para otra: `--index 2`.
 - Prueba de carga: ver [`perf/caso6-lobby/`](../../perf/caso6-lobby/) y §7.3.
+- `live-reliability.sh` necesita `k6` instalado y ejecutarse desde Bash. Con 1 réplica detiene la única instancia antes de la carga y espera que fallen todas las operaciones del Lobby; con 3, mata una durante la carga y espera que las otras dos sigan atendiendo. Usa `RATE_LIMIT=off` temporalmente y restaura la escala y la configuración al terminar. `VUS` y `DURATION` ajustan la carga (por defecto 20 y `30s`).
 
 ## 11. Guion de la demo (3 a 4 minutos)
 

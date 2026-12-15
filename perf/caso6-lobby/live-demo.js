@@ -7,6 +7,7 @@ const BASE_URL = __ENV.BASE_URL || 'https://localhost';
 const VUS = Number(__ENV.VUS || 50);
 const DURATION = __ENV.DURATION || '20s';
 const THINK_TIME = Number(__ENV.THINK_TIME || 0.2);
+const EXPECT_OUTAGE = __ENV.EXPECT_OUTAGE === 'true';
 const RECOVERY_ATTEMPTS = Number(__ENV.RECOVERY_ATTEMPTS || 5);
 const lobbyRequests = new Counter('lobby_requests');
 const lobbyRequestDuration = new Trend('lobby_request_duration', true);
@@ -14,6 +15,14 @@ const lobbyRequestDuration = new Trend('lobby_request_duration', true);
 const lobbyRecoveries = new Counter('lobby_recoveries');
 // Veces que un VU no logró salir de esa sala. Debe ser 0.
 const lobbyRecoveryFailures = new Counter('lobby_recovery_failures');
+const thresholds = {
+  'http_req_failed{fase:carga}': [EXPECT_OUTAGE ? 'rate>0.99' : 'rate<0.01'],
+  'checks{fase:carga}': [EXPECT_OUTAGE ? 'rate<0.01' : 'rate>0.99'],
+};
+
+if (!EXPECT_OUTAGE) {
+  thresholds.lobby_recovery_failures = ['count==0'];
+}
 
 export const options = {
   scenarios: {
@@ -25,11 +34,7 @@ export const options = {
     },
   },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
-  thresholds: {
-    'http_req_failed{fase:carga}': ['rate<0.01'],
-    'checks{fase:carga}': ['rate>0.99'],
-    lobby_recovery_failures: ['count==0'],
-  },
+  thresholds,
 };
 
 export function setup() {
@@ -96,14 +101,18 @@ export default function (tokens) {
   const created = measure(http.post(`${BASE_URL}/api/lobbies`, null, { headers, tags }), tags);
 
   if (!check(created, { 'crear sala devuelve 201': (r) => r.status === 201 }, tags)) {
-    recover(headers);
+    if (!EXPECT_OUTAGE) {
+      recover(headers);
+    }
     sleep(THINK_TIME);
     return;
   }
   const lobbyId = created.json('id');
   if (!lobbyId) {
     check(created, { 'crear sala devuelve un id': (r) => Boolean(r.json('id')) }, tags);
-    recover(headers);
+    if (!EXPECT_OUTAGE) {
+      recover(headers);
+    }
     sleep(THINK_TIME);
     return;
   }
@@ -123,7 +132,7 @@ export default function (tokens) {
     { 'salir de sala devuelve 204': (r) => r.status === 204 },
     tags,
   );
-  if (!left) {
+  if (!left && !EXPECT_OUTAGE) {
     recover(headers);
   }
   sleep(THINK_TIME);
