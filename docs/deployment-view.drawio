@@ -125,7 +125,7 @@
         <mxCell id="netAuthDataLabel" value="&lt;b&gt;NETWORK: auth-data&lt;/b&gt;&lt;br&gt;&lt;i&gt;internal: true&lt;/i&gt; · auth + auth-postgres" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=9;fontColor=#385723;" vertex="1" parent="1">
           <mxGeometry x="3640" y="905" width="200" height="40" as="geometry" />
         </mxCell>
-        <mxCell id="netInternalLabel" value="&lt;b&gt;Network segmentation&lt;/b&gt; (scenario 3)&lt;br&gt;All networks except public: &lt;i&gt;internal: true&lt;/i&gt;&lt;br&gt;→ no Internet egress, no port mapped to the host&lt;br&gt;Docker DNS resolves a name only inside&lt;br&gt;a shared network: a container cannot resolve&lt;br&gt;a store or the broker it is not attached to&lt;br&gt;not encrypted (TLS ends at reverse-proxy)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=#6C8EBF;dashed=1;fillColor=#FFFFFF;fontSize=10;fontColor=#1F3864;spacing=6;" vertex="1" parent="1">
+        <mxCell id="netInternalLabel" value="&lt;b&gt;Network segmentation&lt;/b&gt; (scenario 3)&lt;br&gt;All networks except public: &lt;i&gt;internal: true&lt;/i&gt;&lt;br&gt;→ no Internet egress, no port mapped to the host&lt;br&gt;a name resolves only inside a shared&lt;br&gt;network: a container cannot resolve&lt;br&gt;a store or the broker it is not attached to&lt;br&gt;not encrypted (TLS ends at reverse-proxy)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=#6C8EBF;dashed=1;fillColor=#FFFFFF;fontSize=10;fontColor=#1F3864;spacing=6;" vertex="1" parent="1">
           <mxGeometry x="3160" y="910" width="440" height="140" as="geometry" />
         </mxCell>
         <mxCell id="zoneVolumes" value="" style="rounded=0;html=1;whiteSpace=wrap;dashed=1;dashPattern=4 4;fillColor=#FFFBEA;strokeColor=#BF9000;" vertex="1" parent="1">
@@ -269,9 +269,6 @@
         <mxCell id="swRatingsDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_ratings_db&lt;/b&gt;&lt;br&gt;database bololo_ratings&lt;br&gt;primary + read-only replica" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="1450" y="1790" width="350" height="120" as="geometry" />
         </mxCell>
-        <mxCell id="swDns" value="&lt;b&gt;Docker DNS&lt;/b&gt;&lt;br&gt;Name resolution (platform)&lt;br&gt;embedded DNS server 127.0.0.11&lt;br&gt;resolves service names per network;&lt;br&gt;backup of bololo_registry" style="shape=component;align=left;spacingLeft=34;spacingRight=4;verticalAlign=middle;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="790" y="1790" width="250" height="125" as="geometry" />
-        </mxCell>
         <mxCell id="swLobbyDb" value="«data store»&lt;br&gt;&lt;b&gt;bololo_lobby_db&lt;/b&gt;&lt;br&gt;database bololo" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=10;html=1;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="2435" y="1790" width="200" height="120" as="geometry" />
         </mxCell>
@@ -284,7 +281,7 @@
         <mxCell id="swCompose" value="«deployment spec»&lt;br&gt;&lt;b&gt;docker-compose.yml + .env&lt;/b&gt;&lt;br&gt;20 services · 8 networks&lt;br&gt;8 volumes · 11 secrets&lt;br&gt;(secrets/jwt/*.pem, RS256;&lt;br&gt;secrets/rabbitmq/erlang.cookie;&lt;br&gt;secrets/registry/*.token;&lt;br&gt;secrets/ratings-db/*.password)" style="shape=note;size=12;html=1;whiteSpace=wrap;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;" vertex="1" parent="1">
           <mxGeometry x="500" y="1790" width="240" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="bandBottom" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · data stores of the C&amp;C view, Docker DNS and deployment specification" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
+        <mxCell id="bandBottom" value="&lt;b&gt;SOFTWARE ELEMENTS&lt;/b&gt; · data stores of the C&amp;C view and deployment specification" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=13;fontColor=#404040;" vertex="1" parent="1">
           <mxGeometry x="20" y="1925" width="900" height="28" as="geometry" />
         </mxCell>
         <!-- ALLOCATION · «deployed_in» (software element → execution environment) -->
@@ -401,15 +398,6 @@
         </mxCell>
         <mxCell id="dRatingsDbReplica" value="«deployed_in»&lt;br&gt;read-only replica" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.3714;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.2;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swRatingsDb" target="exRatingsReplica">
           <mxGeometry x="-0.7904" relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="dDns" value="«deployed_in»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;endSize=10;dashed=1;dashPattern=8 5;strokeColor=#E06666;strokeWidth=2;fontSize=10;fontColor=#3333FF;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.2143;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="swDns" target="nodeDocker">
-          <mxGeometry x="-0.3" relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="915" y="1745" />
-              <mxPoint x="700" y="1745" />
-            </Array>
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
@@ -728,29 +716,6 @@
             <mxPoint x="0" y="0" as="offset" />
           </mxGeometry>
         </mxCell>
-        <!-- COMMUNICATION PATHS · «embedded DNS»: balancers → Docker Engine DNS (Service Discovery, P4) -->
-        <mxCell id="pDnsLobbyLb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;exitX=1;exitY=0.3947;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8235;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeLobbyLb" target="nodeDocker">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="2780" y="1697" />
-              <mxPoint x="1080" y="1697" />
-              <mxPoint x="1080" y="1650" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="pDnsMqLb" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;exitX=0.8333;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.8235;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" edge="1" parent="1" source="nodeMqLb" target="nodeDocker">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="2408" y="1080" />
-              <mxPoint x="2408" y="1697" />
-              <mxPoint x="1080" y="1697" />
-              <mxPoint x="1080" y="1650" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lblDns" value="«embedded DNS» · 127.0.0.11 · rabbitmq-lb re-resolves the broker nodes; for lobby-lb it is only the backup of registry" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=#FFFFFF;fontSize=9;fontColor=#404040;spacingLeft=4;" vertex="1" parent="1">
-          <mxGeometry x="1130" y="1688" width="640" height="18" as="geometry" />
-        </mxCell>
         <!-- KEY -->
         <mxCell id="legend" value="&lt;b&gt;KEY (notation)&lt;/b&gt;" style="rounded=0;html=1;whiteSpace=wrap;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontSize=13;fillColor=#FFFFFF;strokeColor=#000000;" vertex="1" parent="1">
           <mxGeometry x="20" y="1980" width="1010" height="620" as="geometry" />
@@ -914,17 +879,8 @@
         <mxCell id="lgE7Txt" value="storage mount (named volume)" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
           <mxGeometry x="640" y="2345" width="370" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="lgE8" value="«embedded DNS»" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#7F7F7F;strokeWidth=2;fontSize=10;fontColor=#595959;labelBackgroundColor=#FFFFFF;jumpStyle=arc;jumpSize=10;dashed=1;dashPattern=2 4;" edge="1" parent="1">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="530" y="2390" as="sourcePoint" />
-            <mxPoint x="630" y="2390" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="lgE8Txt" value="&lt;b&gt;communication path&lt;/b&gt; to Docker's embedded DNS (127.0.0.11), used by rabbitmq-lb and as backup of registry" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="640" y="2380" width="370" height="20" as="geometry" />
-        </mxCell>
         <mxCell id="lgNote" value="A &lt;b&gt;communication path&lt;/b&gt; joins two nodes that exchange data at runtime. It is labelled only with the channel it uses (as «internet» / «intranet» in Bass et al.). The protocol, the direction and the content of each interaction are defined by the connectors of the C&amp;C view. Every path inside the host joins one container to one container (1 to 1), or to each replica of a node ×N. A container drawn across two zones is attached to both networks; its &lt;i&gt;networks:&lt;/i&gt; line lists every attachment." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;strokeColor=none;fillColor=none;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="530" y="2415" width="470" height="120" as="geometry" />
+          <mxGeometry x="530" y="2385" width="470" height="120" as="geometry" />
         </mxCell>
         <!-- PORT MAPPING TABLE -->
         <mxCell id="portTable" value="&lt;div style=&quot;font-size:13px;font-weight:bold;margin-bottom:4px&quot;&gt;PORT MAPPING (host port → container port)&lt;/div&gt;&lt;table border=&quot;1&quot; cellpadding=&quot;2&quot; style=&quot;border-collapse:collapse;width:100%;font-size:10px;&quot;&gt;&lt;tr style=&quot;background:#D9D9D9;font-weight:bold&quot;&gt;&lt;td&gt;Container&lt;/td&gt;&lt;td&gt;Container port&lt;/td&gt;&lt;td&gt;Host port&lt;/td&gt;&lt;td&gt;Docker networks&lt;/td&gt;&lt;td&gt;Note&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;80/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;80&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;redirects to 443&lt;/td&gt;&lt;/tr&gt;&lt;tr style=&quot;background:#E2F0D9&quot;&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;443/tcp&lt;/td&gt;&lt;td&gt;&lt;b&gt;443&lt;/b&gt;&lt;/td&gt;&lt;td&gt;public, edge&lt;/td&gt;&lt;td&gt;TLS 1.2 / 1.3, HTTP/2, certificate from certs/&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;reverse-proxy&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;edge, services&lt;/td&gt;&lt;td&gt;entryPoint web&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;traefik&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ping, healthcheck only&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;frontend&lt;/td&gt;&lt;td&gt;3000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth&lt;/td&gt;&lt;td&gt;8080/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services (10.251.0.3)&lt;/td&gt;&lt;td&gt;HTTP, balanced to the lobby-manager replicas&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;lobby-manager ×N&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, lobby-data, messaging&lt;/td&gt;&lt;td&gt;reached through lobby-lb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;game-logic&lt;/td&gt;&lt;td&gt;8081/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, game-data, messaging&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;bot-service&lt;/td&gt;&lt;td&gt;8090/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-service ×N&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data, messaging&lt;/td&gt;&lt;td&gt;found by frontend through registry&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;registry&lt;/td&gt;&lt;td&gt;8500/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services (10.251.0.4)&lt;/td&gt;&lt;td&gt;HTTP API: registration and queries of frontend&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;registry&lt;/td&gt;&lt;td&gt;8600/tcp, 8600/udp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services (10.251.0.4)&lt;/td&gt;&lt;td&gt;DNS (SRV): queries of lobby-lb&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-read&lt;/td&gt;&lt;td&gt;8000/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;services, ratings-data&lt;/td&gt;&lt;td&gt;read-only queries of frontend and of /api/ratings/ (replica)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb (alias rabbitmq)&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP, balanced to the 3 nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management API of any node&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-lb&lt;/td&gt;&lt;td&gt;8404/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;loopback only&lt;/td&gt;&lt;td&gt;healthcheck and stats&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;5672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;AMQP (reached through rabbitmq-lb)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;15672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;management UI&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;rabbitmq-1, -2, -3&lt;/td&gt;&lt;td&gt;4369, 25672/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;messaging&lt;/td&gt;&lt;td&gt;epmd and Erlang distribution between nodes&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;auth-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;auth-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;lobby-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;primary (read-write)&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;ratings-postgres-replica&lt;/td&gt;&lt;td&gt;5432/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;ratings-data&lt;/td&gt;&lt;td&gt;hot standby (read-only), streaming replication from ratings-postgres&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;redis&lt;/td&gt;&lt;td&gt;6379/tcp&lt;/td&gt;&lt;td&gt;—&lt;/td&gt;&lt;td&gt;game-data&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;div style=&quot;font-size:10px;margin-top:6px&quot;&gt;— = not mapped to the host. Only reverse-proxy has &lt;i&gt;ports:&lt;/i&gt; in docker-compose.yml. Every network except public has &lt;i&gt;internal: true&lt;/i&gt;, so Docker cannot map their ports to the host.&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=10;strokeColor=#000000;fillColor=#FFFFFF;spacing=8;overflow=fill;" vertex="1" parent="1">
