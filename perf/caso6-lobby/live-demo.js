@@ -7,8 +7,13 @@ const BASE_URL = __ENV.BASE_URL || 'https://localhost';
 const VUS = Number(__ENV.VUS || 50);
 const DURATION = __ENV.DURATION || '20s';
 const THINK_TIME = Number(__ENV.THINK_TIME || 0.2);
+const RECOVERY_ATTEMPTS = Number(__ENV.RECOVERY_ATTEMPTS || 5);
 const lobbyRequests = new Counter('lobby_requests');
 const lobbyRequestDuration = new Trend('lobby_request_duration', true);
+// Veces que un VU tuvo que salir de una sala que quedó abierta por una petición perdida.
+const lobbyRecoveries = new Counter('lobby_recoveries');
+// Veces que un VU no logró salir de esa sala. Debe ser 0.
+const lobbyRecoveryFailures = new Counter('lobby_recovery_failures');
 
 export const options = {
   scenarios: {
@@ -23,6 +28,7 @@ export const options = {
   thresholds: {
     'http_req_failed{fase:carga}': ['rate<0.01'],
     'checks{fase:carga}': ['rate>0.99'],
+    lobby_recovery_failures: ['count==0'],
   },
 };
 
@@ -52,6 +58,34 @@ function measure(response, tags) {
   return response;
 }
 
+// Una petición cortada a mitad de camino (por ejemplo, al caer una réplica) puede haber
+// confirmado su efecto sin que el cliente lo sepa: el jugador queda dentro de una sala y
+// toda creación posterior da 409 already_in_lobby. Un cliente real consulta su sesión y
+// sale de esa sala; este VU hace lo mismo. Estas peticiones no pasan por measure(), así que
+// no entran en lobby_requests ni en los umbrales de la fase de carga.
+function recover(headers) {
+  const tags = { fase: 'recuperacion' };
+  for (let attempt = 0; attempt < RECOVERY_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      sleep(THINK_TIME);
+    }
+    const session = http.get(`${BASE_URL}/api/session`, { headers, tags });
+    if (session.status !== 200) {
+      continue;
+    }
+    const stuck = session.json('lobby');
+    if (!stuck || !stuck.id) {
+      return;
+    }
+    const left = http.post(`${BASE_URL}/api/lobbies/${stuck.id}/leave`, null, { headers, tags });
+    if (left.status === 204) {
+      lobbyRecoveries.add(1);
+      return;
+    }
+  }
+  lobbyRecoveryFailures.add(1);
+}
+
 export default function (tokens) {
   const token = tokens[exec.vu.idInTest - 1];
   if (!token) {
@@ -62,11 +96,15 @@ export default function (tokens) {
   const created = measure(http.post(`${BASE_URL}/api/lobbies`, null, { headers, tags }), tags);
 
   if (!check(created, { 'crear sala devuelve 201': (r) => r.status === 201 }, tags)) {
+    recover(headers);
+    sleep(THINK_TIME);
     return;
   }
   const lobbyId = created.json('id');
   if (!lobbyId) {
     check(created, { 'crear sala devuelve un id': (r) => Boolean(r.json('id')) }, tags);
+    recover(headers);
+    sleep(THINK_TIME);
     return;
   }
 
@@ -80,10 +118,13 @@ export default function (tokens) {
     { 'listar salas devuelve 200': (r) => r.status === 200 && Array.isArray(r.json()) },
     tags,
   );
-  check(
+  const left = check(
     measure(http.post(`${BASE_URL}/api/lobbies/${lobbyId}/leave`, null, { headers, tags }), tags),
     { 'salir de sala devuelve 204': (r) => r.status === 204 },
     tags,
   );
+  if (!left) {
+    recover(headers);
+  }
   sleep(THINK_TIME);
 }
